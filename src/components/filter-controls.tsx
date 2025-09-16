@@ -20,7 +20,7 @@ export default function FilterControls({ filters, onSetFilters }: FilterControls
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Search by location..."
-          className="pl-10 bg-background"
+          className="pl-10"
           value={filters.search}
           onChange={(e) => onSetFilters({ ...filters, search: e.target.value })}
         />
@@ -32,7 +32,7 @@ export default function FilterControls({ filters, onSetFilters }: FilterControls
           value={filters.severity}
           onValueChange={(value: Severity | 'All') => onSetFilters({ ...filters, severity: value })}
         >
-          <SelectTrigger className="w-full bg-background">
+          <SelectTrigger className="w-full">
             <SelectValue placeholder="Severity" />
           </SelectTrigger>
           <SelectContent>
