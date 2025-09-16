@@ -6,10 +6,10 @@ import MapView from '@/components/map-view';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
 import { Waves } from 'lucide-react';
+import dynamic from 'next/dynamic';
 
 interface DashboardClientProps {
   alerts: FloodAlert[];
-  apiKey: string;
 }
 
 export type Filters = {
@@ -17,9 +17,14 @@ export type Filters = {
   search: string;
 };
 
-export default function DashboardClient({ alerts, apiKey }: DashboardClientProps) {
+export default function DashboardClient({ alerts }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
+
+  const MapView = useMemo(() => dynamic(() => import('@/components/map-view'), {
+    ssr: false,
+    loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
+  }), []);
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
@@ -37,7 +42,7 @@ export default function DashboardClient({ alerts, apiKey }: DashboardClientProps
     setSelectedAlertId(id);
   };
   
-  const center = useMemo(() => selectedAlert ? selectedAlert.coordinates : { lat: 40.7128, lng: -74.0060 }, [selectedAlert]);
+  const center = useMemo(() => selectedAlert ? [selectedAlert.coordinates.lat, selectedAlert.coordinates.lng] as [number, number] : [40.7128, -74.0060] as [number, number], [selectedAlert]);
 
   return (
     <>
@@ -69,7 +74,6 @@ export default function DashboardClient({ alerts, apiKey }: DashboardClientProps
 
       <main className="flex-1">
         <MapView
-          apiKey={apiKey}
           alerts={filteredAlerts}
           selectedAlertId={selectedAlertId}
           onSelectAlert={handleSelectAlert}
