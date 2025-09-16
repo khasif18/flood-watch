@@ -41,10 +41,15 @@ export default function ReportCard({ alert, onSelect }: ReportCardProps) {
         </div>
       </CardHeader>
       <CardContent>
-        {timeAgo && (
+        {timeAgo ? (
           <div className="flex items-center text-sm text-muted-foreground gap-2">
             <Clock className="h-4 w-4" />
             <span>{timeAgo}</span>
+          </div>
+        ) : (
+          <div className="flex items-center text-sm text-muted-foreground gap-2">
+             <Clock className="h-4 w-4" />
+             <span>...</span>
           </div>
         )}
       </CardContent>
