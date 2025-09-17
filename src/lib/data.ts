@@ -1,6 +1,7 @@
 import type { FloodAlert } from '@/lib/types';
 
-// Centered around Visakhapatnam
+// This file is now deprecated in favor of fetching from Firestore.
+// It is kept for reference or as a fallback.
 export const floodAlerts: FloodAlert[] = [
   {
     id: 'fa-001',
@@ -18,36 +19,4 @@ export const floodAlerts: FloodAlert[] = [
     report: 'Main roads in MVP Colony, Sector 1 are experiencing moderate flooding due to overflowing drains. Some residential areas have water entering their compounds. GVMC officials are on site.',
     coordinates: { lat: 17.7388, lng: 83.3323 },
   },
-  {
-    id: 'fa-003',
-    location: 'Beach Road, near VUDA Park',
-    severity: 'Low',
-    time: new Date(Date.now() - 3600 * 1000 * 8).toISOString(),
-    report: 'High tide combined with rain is causing minor waterlogging on Beach Road. Traffic is slow but moving. Caution is advised for two-wheelers.',
-    coordinates: { lat: 17.7174, lng: 83.3239 },
-  },
-  {
-    id: 'fa-004',
-    location: 'Gajuwaka Industrial Zone',
-    severity: 'Critical',
-    time: new Date(Date.now() - 3600 * 1000 * 1).toISOString(),
-    report: 'A major canal breach near the industrial zone has led to rapid, widespread flooding. This is a critical situation. All industrial units have been ordered to shut down and evacuate personnel immediately.',
-    coordinates: { lat: 17.6945, lng: 83.2035 },
-  },
-  {
-    id: 'fa-005',
-    location: 'Kailasagiri Foothills',
-    severity: 'Medium',
-    time: new Date(Date.now() - 3600 * 1000 * 12).toISOString(),
-    report: 'Runoff from Kailasagiri hill is causing moderate flooding in the residential areas at its base. Some risk of landslides is present. Residents in the immediate vicinity should be prepared to move to safer locations.',
-    coordinates: { lat: 17.7473, lng: 83.3415 },
-  },
-  {
-    id: 'fa-006',
-    location: 'Jagadamba Junction',
-    severity: 'High',
-    time: new Date(Date.now() - 3600 * 1000 * 24).toISOString(),
-    report: 'The entire Jagadamba Junction is submerged in knee-deep water. All shops have been closed, and vehicular movement is completely stalled. Emergency rescue teams are being deployed.',
-    coordinates: { lat: 17.7126, lng: 83.2987 },
-  }
 ];

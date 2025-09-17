@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useFormState, useFormStatus } from 'react-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -8,21 +9,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { MapPin, WifiOff } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import { submitReport } from '@/app/actions';
 
 type Coords = { lat: number; lng: number };
 
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" className="w-full" disabled={pending}>
+      {pending ? 'Submitting...' : 'Submit Report'}
+    </Button>
+  );
+}
+
 export default function ReportForm() {
-  const [name, setName] = useState('');
   const [location, setLocation] = useState('');
-  const [severity, setSeverity] = useState('Low');
-  const [notes, setNotes] = useState('');
   const [liveCoords, setLiveCoords] = useState<Coords | null>(null);
   const [locationStatus, setLocationStatus] = useState('');
-  const [isOnline, setIsOnline] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const { toast } = useToast();
 
@@ -33,25 +40,24 @@ export default function ReportForm() {
     })
   );
 
-  useEffect(() => {
-    const handleOnline = () => {
-        setIsOnline(true);
-        toast({ title: 'You are back online!', description: 'Saved reports will be sent automatically.' });
-        // Logic to send saved reports would go here
-    }
-    const handleOffline = () => setIsOnline(false);
-    
-    if(typeof window !== 'undefined') {
-        setIsOnline(navigator.onLine);
-        window.addEventListener('online', handleOnline);
-        window.addEventListener('offline', handleOffline);
-    }
+  const [state, dispatch] = useFormState(submitReport, { message: null, success: false });
 
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, [toast]);
+  useEffect(() => {
+    if (state.message) {
+      toast({
+        title: state.success ? 'Success!' : 'Error',
+        description: state.message,
+        variant: state.success ? 'default' : 'destructive',
+      });
+    }
+    if (state.success) {
+      formRef.current?.reset();
+      setLocation('');
+      setLiveCoords(null);
+      setLocationStatus('');
+      setShowMap(false);
+    }
+  }, [state, toast]);
 
   const handleUseLocation = () => {
     if (!navigator.geolocation) {
@@ -81,69 +87,6 @@ export default function ReportForm() {
     setLocationStatus('');
     setShowMap(false);
   };
-
-  const resetForm = () => {
-    setName('');
-    setLocation('');
-    setSeverity('Low');
-    setNotes('');
-    setLiveCoords(null);
-    setLocationStatus('');
-    setShowMap(false);
-  }
-  
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if(!location) {
-        toast({
-          variant: 'destructive',
-          title: 'Location is required',
-          description: 'Please enter a location or use your live location.',
-        });
-        return;
-    }
-
-    setIsSubmitting(true);
-
-    const reportData = {
-      id: Date.now().toString(),
-      name,
-      location,
-      severity,
-      notes,
-      coordinates: liveCoords,
-      timestamp: new Date().toISOString(),
-    };
-
-    if (!isOnline) {
-      // Save to localStorage if offline
-      const savedReports = JSON.parse(localStorage.getItem('saved-reports') || '[]');
-      savedReports.push(reportData);
-      localStorage.setItem('saved-reports', JSON.stringify(savedReports));
-
-      toast({
-        title: 'You are offline',
-        description: 'Your report has been saved and will be sent automatically when you reconnect.',
-      });
-      
-      resetForm();
-      setIsSubmitting(false);
-      return;
-    }
-
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    console.log("Submitting report:", reportData);
-
-    toast({
-      title: 'Report Submitted',
-      description: 'Thank you for helping keep your community safe.',
-    });
-
-    resetForm();
-    setIsSubmitting(false);
-  };
   
   const MapComponent = Map.current;
 
@@ -156,28 +99,23 @@ export default function ReportForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {!isOnline && (
-            <div className="mb-4 flex items-center gap-2 text-sm font-medium text-destructive p-3 bg-destructive/10 rounded-md">
-                <WifiOff className="h-4 w-4" />
-                You appear to be offline. Reports will be saved and sent later.
-            </div>
-        )}
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form ref={formRef} action={dispatch} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="name">Full Name *</Label>
             <Input
               id="name"
+              name="name"
               placeholder="e.g., John Doe"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
               required
+              className="w-full"
             />
           </div>
-
+          
           <div className="space-y-2">
             <Label htmlFor="location">Location / Landmark *</Label>
             <Input
               id="location"
+              name="location"
               placeholder="e.g., Near RTC Complex, MVP Colony"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
@@ -206,7 +144,7 @@ export default function ReportForm() {
           
           <div className="space-y-2">
             <Label htmlFor="severity">Severity of Flooding *</Label>
-            <Select value={severity} onValueChange={setSeverity} required>
+            <Select name="severity" defaultValue="Low" required>
               <SelectTrigger id="severity">
                 <SelectValue placeholder="Select severity" />
               </SelectTrigger>
@@ -220,18 +158,19 @@ export default function ReportForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (optional)</Label>
+            <Label htmlFor="notes">Notes / Full Report *</Label>
             <Textarea
               id="notes"
+              name="notes"
               placeholder="e.g., Water is knee-deep, traffic is blocked"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              required
             />
           </div>
 
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Submitting...' : 'Submit Report'}
-          </Button>
+          <input type="hidden" name="lat" value={liveCoords?.lat || ''} />
+          <input type="hidden" name="lng" value={liveCoords?.lng || ''} />
+
+          <SubmitButton />
         </form>
       </CardContent>
     </Card>
