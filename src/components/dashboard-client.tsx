@@ -16,17 +16,16 @@ export type Filters = {
   search: string;
 };
 
-const MapView = dynamic(() => import('@/components/map-view'), {
-  ssr: false,
-  loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
-});
-
-const MemoizedMapView = memo(MapView);
-
-
 function DashboardClient({ alerts }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
+
+  const MemoizedMapView = useMemo(() => 
+    dynamic(() => import('@/components/map-view'), {
+      ssr: false,
+      loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
+    }),
+  []);
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
