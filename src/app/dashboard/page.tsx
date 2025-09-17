@@ -1,7 +1,7 @@
 import Dashboard from '@/app/dashboard';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Waves } from 'lucide-react';
+import { Waves, LogOut } from 'lucide-react';
 
 export default function DashboardPage() {
   return (
@@ -18,7 +18,7 @@ export default function DashboardPage() {
           </div>
           <nav>
             <Button asChild variant="outline">
-              <Link href="/">Submit a Report</Link>
+              <Link href="/"><LogOut className="mr-2"/> Sign Out</Link>
             </Button>
           </nav>
         </div>
