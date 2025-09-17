@@ -32,6 +32,16 @@ export default function ReportFormMap({ coords }: ReportFormMapProps) {
         }
     }
   }, [coords]);
+  
+  useEffect(() => {
+    // Cleanup function to run when the component unmounts
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <MapContainer 
