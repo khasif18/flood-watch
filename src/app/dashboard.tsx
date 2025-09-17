@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function Dashboard() {
   return (
-    <main className="h-screen w-screen bg-background text-foreground overflow-hidden">
+    <main className="h-full w-full bg-background text-foreground overflow-hidden">
       <div className="flex h-full">
         <DashboardClient alerts={floodAlerts} />
       </div>

@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import type { FloodAlert, Severity } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
-import { Waves } from 'lucide-react';
 import dynamic from 'next/dynamic';
 
 interface DashboardClientProps {
@@ -16,16 +15,16 @@ export type Filters = {
   search: string;
 };
 
-// The map component is dynamically imported to prevent server-side rendering issues.
-const MapView = dynamic(() => import('@/components/map-view'), {
-  ssr: false,
-  loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
-});
-
-
-function DashboardClient({ alerts }: DashboardClientProps) {
+export default function DashboardClient({ alerts }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
+
+  // The map component is dynamically imported to prevent server-side rendering issues.
+  const MapView = useMemo(() => dynamic(() => import('@/components/map-view'), {
+    ssr: false,
+    loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
+  }), []);
+
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
@@ -45,23 +44,14 @@ function DashboardClient({ alerts }: DashboardClientProps) {
   
   const center = useMemo(() => {
     const alert = alerts.find(a => a.id === selectedAlertId);
-    return alert ? [alert.coordinates.lat, alert.coordinates.lng] as [number, number] : [40.7128, -74.0060] as [number, number];
+    return alert ? [alert.coordinates.lat, alert.coordinates.lng] as [number, number] : [17.6868, 83.2185] as [number, number];
   }, [selectedAlertId, alerts]);
+
+  const defaultZoom = useMemo(() => selectedAlertId ? 14 : 11, [selectedAlertId]);
 
   return (
     <>
       <aside className="w-full max-w-md flex-shrink-0 bg-card border-r flex flex-col">
-        <header className="p-4 border-b flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-primary rounded-lg">
-              <Waves className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-primary">
-              FloodWatch
-            </h1>
-          </div>
-        </header>
-        
         <div className="flex-grow overflow-y-auto">
           {selectedAlert ? (
             <ReportDetail alert={selectedAlert} onBack={() => handleSelectAlert(null)} />
@@ -82,10 +72,9 @@ function DashboardClient({ alerts }: DashboardClientProps) {
           selectedAlertId={selectedAlertId}
           onSelectAlert={handleSelectAlert}
           center={center}
+          zoom={defaultZoom}
         />
       </main>
     </>
   );
 }
-
-export default DashboardClient;

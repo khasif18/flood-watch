@@ -2,7 +2,7 @@
 
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import type { FloodAlert, Severity } from '@/lib/types';
-import L, { Map } from 'leaflet';
+import L from 'leaflet';
 import { useEffect, useRef } from 'react';
 
 interface MapViewProps {
@@ -10,6 +10,7 @@ interface MapViewProps {
   selectedAlertId: string | null;
   onSelectAlert: (id: string | null) => void;
   center: [number, number];
+  zoom: number;
 }
 
 const getIcon = (severity: Severity, isSelected: boolean) => {
@@ -47,10 +48,9 @@ const getIcon = (severity: Severity, isSelected: boolean) => {
   });
 };
 
-export default function MapView({ alerts, selectedAlertId, onSelectAlert, center }: MapViewProps) {
-  const mapRef = useRef<Map | null>(null);
+export default function MapView({ alerts, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
+  const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<{ [key: string]: L.Marker }>({});
-  const zoom = selectedAlertId ? 14 : 11;
   
   useEffect(() => {
     // Fly to new center and zoom
@@ -67,7 +67,9 @@ export default function MapView({ alerts, selectedAlertId, onSelectAlert, center
     // Remove markers that are no longer in the alerts list
     Object.keys(markersRef.current).forEach(alertId => {
       if (!alerts.find(a => a.id === alertId)) {
-        markersRef.current[alertId].remove();
+        if(mapRef.current?.hasLayer(markersRef.current[alertId])) {
+           mapRef.current?.removeLayer(markersRef.current[alertId]);
+        }
         delete markersRef.current[alertId];
       }
     });
@@ -89,7 +91,6 @@ export default function MapView({ alerts, selectedAlertId, onSelectAlert, center
       } else {
         // Create new marker
         const marker = L.marker([alert.coordinates.lat, alert.coordinates.lng], { icon })
-          .addTo(mapRef.current!)
           .on('click', () => onSelectAlert(alert.id));
         
         marker.bindPopup(`
@@ -98,19 +99,22 @@ export default function MapView({ alerts, selectedAlertId, onSelectAlert, center
         `);
         
         markersRef.current[alert.id] = marker;
+        if(mapRef.current) {
+            marker.addTo(mapRef.current);
+        }
       }
     });
 
   }, [alerts, selectedAlertId, onSelectAlert]);
-
+  
   return (
     <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
-       <MapContainer
+      <MapContainer
         center={center}
         zoom={zoom}
         style={{ height: '100%', width: '100%' }}
         scrollWheelZoom={true}
-        whenCreated={map => { mapRef.current = map; }}
+        ref={mapRef}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
