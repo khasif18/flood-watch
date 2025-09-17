@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, memo } from 'react';
 import type { FloodAlert, Severity } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
@@ -21,8 +21,10 @@ const MapView = dynamic(() => import('@/components/map-view'), {
   loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
 });
 
+const MemoizedMapView = memo(MapView);
 
-export default function DashboardClient({ alerts }: DashboardClientProps) {
+
+function DashboardClient({ alerts }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
 
@@ -42,7 +44,10 @@ export default function DashboardClient({ alerts }: DashboardClientProps) {
     setSelectedAlertId(id);
   };
   
-  const center = useMemo(() => selectedAlert ? [selectedAlert.coordinates.lat, selectedAlert.coordinates.lng] as [number, number] : [40.7128, -74.0060] as [number, number], [selectedAlert]);
+  const center = useMemo(() => {
+    const alert = alerts.find(a => a.id === selectedAlertId);
+    return alert ? [alert.coordinates.lat, alert.coordinates.lng] as [number, number] : [40.7128, -74.0060] as [number, number];
+  }, [selectedAlertId, alerts]);
 
   return (
     <>
@@ -73,7 +78,7 @@ export default function DashboardClient({ alerts }: DashboardClientProps) {
       </aside>
 
       <main className="flex-1">
-        <MapView
+        <MemoizedMapView
           alerts={filteredAlerts}
           selectedAlertId={selectedAlertId}
           onSelectAlert={handleSelectAlert}
@@ -83,3 +88,5 @@ export default function DashboardClient({ alerts }: DashboardClientProps) {
     </>
   );
 }
+
+export default DashboardClient;
