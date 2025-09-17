@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Waves, Siren } from 'lucide-react';
+import { Waves, Siren, Megaphone } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <main className="flex items-center justify-center min-h-screen bg-background p-4">
+    <main className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
       <div className="text-center mb-12">
         <div className="inline-flex items-center gap-3 mb-4">
             <div className="p-3 bg-primary rounded-lg">
@@ -43,14 +43,14 @@ export default function SignInPage() {
         <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="items-center text-center">
              <div className="p-3 rounded-full bg-secondary mb-2">
-                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-megaphone text-secondary-foreground"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+                <Megaphone className="w-8 h-8 text-secondary-foreground" />
             </div>
             <CardTitle>For Citizens</CardTitle>
             <CardDescription>Report a flooding incident in your area to alert the rescue authorities immediately.</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild className="w-full" variant="outline">
-              <Link href="/report">Submit a Flood Report</Link>
+              <Link href="/report">Sign In to Report</Link>
             </Button>
           </CardContent>
         </Card>
