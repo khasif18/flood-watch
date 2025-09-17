@@ -158,12 +158,11 @@ export default function ReportForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes / Full Report *</Label>
+            <Label htmlFor="notes">Notes / Full Report</Label>
             <Textarea
               id="notes"
               name="notes"
               placeholder="e.g., Water is knee-deep, traffic is blocked"
-              required
             />
           </div>
 
