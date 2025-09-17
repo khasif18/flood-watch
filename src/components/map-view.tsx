@@ -1,19 +1,23 @@
 'use client';
 
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
-import type { FloodAlert, Severity } from '@/lib/types';
+import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
+import { Waves } from 'lucide-react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
 
 interface MapViewProps {
   alerts: FloodAlert[];
+  sensors: WaterLevelSensor[];
   selectedAlertId: string | null;
   onSelectAlert: (id: string | null) => void;
   center: [number, number];
   zoom: number;
 }
 
-const getIcon = (severity: Severity, isSelected: boolean) => {
+const getReportIcon = (severity: Severity, isSelected: boolean) => {
   const severityColors: Record<Severity, string> = {
     Low: '#3b82f6', // blue-500
     Medium: '#facc15', // yellow-400
@@ -48,6 +52,27 @@ const getIcon = (severity: Severity, isSelected: boolean) => {
   });
 };
 
+const getSensorIcon = (status: WaterLevelSensor['status']) => {
+    const statusColors: Record<WaterLevelSensor['status'], string> = {
+        Normal: '#22c55e', // green-500
+        Elevated: '#f59e0b', // amber-500
+        High: 'hsl(var(--accent))',
+        Critical: 'hsl(var(--destructive))',
+    };
+    
+    const color = statusColors[status];
+    const iconMarkup = renderToStaticMarkup(<Waves color={color} fill={color} fillOpacity={0.3} />);
+
+    return L.divIcon({
+        html: `<div class="p-1 bg-white/80 rounded-full shadow-lg backdrop-blur-sm">${iconMarkup}</div>`,
+        className: 'leaflet-div-icon-sensor',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14],
+    });
+};
+
+
 const getCircleOptions = (severity: Severity) => {
     const options: Record<Severity, { radius: number; color: string }> = {
         Low: { radius: 100, color: '#3b82f6' },
@@ -62,7 +87,7 @@ const getCircleOptions = (severity: Severity) => {
     }
 }
 
-export default function MapView({ alerts, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
+export default function MapView({ alerts, sensors, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
   
   useEffect(() => {
@@ -88,7 +113,7 @@ export default function MapView({ alerts, selectedAlertId, onSelectAlert, center
         />
         {alerts.map(alert => {
           const isSelected = selectedAlertId === alert.id;
-          const icon = getIcon(alert.severity, isSelected);
+          const icon = getReportIcon(alert.severity, isSelected);
           const circleOptions = getCircleOptions(alert.severity);
 
           return (
@@ -112,6 +137,25 @@ export default function MapView({ alerts, selectedAlertId, onSelectAlert, center
               />
             </Marker>
           )
+        })}
+
+        {sensors.map(sensor => {
+            const icon = getSensorIcon(sensor.status);
+            return (
+                <Marker
+                    key={sensor.id}
+                    position={[sensor.coordinates.lat, sensor.coordinates.lng]}
+                    icon={icon}
+                    zIndexOffset={400}
+                >
+                    <Popup>
+                        <div className="font-bold">{sensor.location}</div>
+                        <div>Status: <span className="font-semibold">{sensor.status}</span></div>
+                        <div>Water Level: <span className="font-semibold">{sensor.waterLevel} ft</span></div>
+                        <div className="text-xs text-muted-foreground pt-1">Last reading: {new Date(sensor.lastReading).toLocaleTimeString()}</div>
+                    </Popup>
+                </Marker>
+            )
         })}
       </MapContainer>
     </div>

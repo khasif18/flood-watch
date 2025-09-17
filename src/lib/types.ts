@@ -11,3 +11,15 @@ export type FloodAlert = {
     lng: number;
   };
 };
+
+export type WaterLevelSensor = {
+  id: string;
+  location: string;
+  waterLevel: number; // in feet
+  lastReading: string; // ISO string
+  status: 'Normal' | 'Elevated' | 'High' | 'Critical';
+  coordinates: {
+    lat: number;
+    lng: number;
+  };
+};

@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useMemo, useRef } from 'react';
-import type { FloodAlert, Severity } from '@/lib/types';
+import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
 import dynamic from 'next/dynamic';
 
 interface DashboardClientProps {
   alerts: FloodAlert[];
+  sensors: WaterLevelSensor[];
 }
 
 export type Filters = {
@@ -22,7 +23,7 @@ const MapView = dynamic(() => import('@/components/map-view'), {
 });
 
 
-export default function DashboardClient({ alerts }: DashboardClientProps) {
+export default function DashboardClient({ alerts, sensors }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -73,6 +74,7 @@ export default function DashboardClient({ alerts }: DashboardClientProps) {
       <main className="flex-1">
         <MapView
           alerts={filteredAlerts}
+          sensors={sensors}
           selectedAlertId={selectedAlertId}
           onSelectAlert={handleSelectAlert}
           center={center}

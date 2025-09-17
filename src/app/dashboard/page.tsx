@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Waves, LogOut } from 'lucide-react';
 import { collection, getDocs, orderBy, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { FloodAlert } from '@/lib/types';
+import type { FloodAlert, WaterLevelSensor } from '@/lib/types';
 
 
 async function getFloodAlerts(): Promise<FloodAlert[]> {
@@ -27,9 +27,41 @@ async function getFloodAlerts(): Promise<FloodAlert[]> {
   return alerts.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
 }
 
+async function getSensorReadings(): Promise<WaterLevelSensor[]> {
+    // This is a placeholder for fetching real sensor data.
+    // In a real app, this would fetch from a 'water-level-sensors' collection.
+    return [
+        {
+            id: 'sensor-01',
+            location: 'Gajuwaka Industrial Area',
+            waterLevel: 0.5,
+            status: 'Normal',
+            lastReading: new Date(Date.now() - 3600 * 1000 * 0.1).toISOString(),
+            coordinates: { lat: 17.675, lng: 83.219 },
+        },
+        {
+            id: 'sensor-02',
+            location: 'Rushikonda Beach Front',
+            waterLevel: 2.1,
+            status: 'Elevated',
+            lastReading: new Date(Date.now() - 3600 * 1000 * 0.2).toISOString(),
+            coordinates: { lat: 17.783, lng: 83.383 },
+        },
+        {
+            id: 'sensor-03',
+            location: 'Port Area Drainage Canal',
+            waterLevel: 5.5,
+            status: 'High',
+            lastReading: new Date(Date.now() - 3600 * 1000 * 0.15).toISOString(),
+            coordinates: { lat: 17.695, lng: 83.276 },
+        }
+    ];
+}
+
 
 export default async function DashboardPage() {
   const alerts = await getFloodAlerts();
+  const sensors = await getSensorReadings();
 
   return (
     <div className="flex flex-col h-screen">
@@ -51,7 +83,7 @@ export default async function DashboardPage() {
         </div>
       </header>
       <div className="flex-grow overflow-hidden">
-        <Dashboard alerts={alerts} />
+        <Dashboard alerts={alerts} sensors={sensors} />
       </div>
     </div>
   );
