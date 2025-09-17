@@ -15,16 +15,17 @@ export type Filters = {
   search: string;
 };
 
+// The map component is dynamically imported to prevent server-side rendering issues,
+// and wrapped in useMemo to ensure it's only loaded once.
+const MapView = dynamic(() => import('@/components/map-view'), {
+  ssr: false,
+  loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
+});
+
+
 export default function DashboardClient({ alerts }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
-
-  // The map component is dynamically imported to prevent server-side rendering issues.
-  const MapView = useMemo(() => dynamic(() => import('@/components/map-view'), {
-    ssr: false,
-    loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
-  }), []);
-
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
