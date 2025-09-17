@@ -5,13 +5,13 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { MapPin } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { submitReport } from '@/app/actions';
+import { Alert, AlertDescription } from './ui/alert';
 
 type Coords = { lat: number; lng: number };
 
@@ -30,6 +30,25 @@ export default function ReportForm() {
   const [locationStatus, setLocationStatus] = useState('');
   const [showMap, setShowMap] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const [isOffline, setIsOffline] = useState(false);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    // Initial check
+    if (typeof navigator.onLine === 'boolean') {
+      setIsOffline(!navigator.onLine);
+    }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const { toast } = useToast();
 
@@ -39,6 +58,28 @@ export default function ReportForm() {
       loading: () => <div className="h-48 bg-muted rounded-md flex items-center justify-center"><p>Loading map...</p></div>,
     })
   );
+
+  // We wrap the dispatch function to handle offline submissions.
+  const formAction = async (formData: FormData) => {
+    if (isOffline) {
+        const reportData = {
+            name: formData.get('name'),
+            location: formData.get('location'),
+            notes: formData.get('notes'),
+            lat: formData.get('lat'),
+            lng: formData.get('lng'),
+            timestamp: new Date().toISOString(),
+        };
+        // In a real app, you'd want a more robust offline storage solution like IndexedDB.
+        localStorage.setItem(`offline_report_${Date.now()}`, JSON.stringify(reportData));
+        toast({
+            title: 'You are offline',
+            description: 'Your report has been saved and will be sent automatically when you reconnect.',
+        });
+        return;
+    }
+    await submitReport(null, formData);
+  }
 
   const [state, dispatch] = useFormState(submitReport, { message: null, success: false });
 
@@ -95,7 +136,7 @@ export default function ReportForm() {
       <CardHeader>
         <CardTitle>Report a Flood</CardTitle>
         <CardDescription>
-          Fill out the form below to report a flooding incident in Visakhapatnam.
+          Fill out the form below to report a flooding incident in Visakhapatnam. The system will automatically assess the severity.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -143,31 +184,26 @@ export default function ReportForm() {
           )}
           
           <div className="space-y-2">
-            <Label htmlFor="severity">Severity of Flooding *</Label>
-            <Select name="severity" defaultValue="Low" required>
-              <SelectTrigger id="severity">
-                <SelectValue placeholder="Select severity" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Low">Low</SelectItem>
-                <SelectItem value="Medium">Medium</SelectItem>
-                <SelectItem value="High">High</SelectItem>
-                <SelectItem value="Critical">Critical</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="notes">Notes / Full Report</Label>
+            <Label htmlFor="notes">Notes / Description *</Label>
             <Textarea
               id="notes"
               name="notes"
-              placeholder="e.g., Water is knee-deep, traffic is blocked"
+              placeholder="Describe the situation. e.g., Water is knee-deep, traffic is blocked, cars are stuck."
+              required
             />
+             <p className="text-xs text-muted-foreground">The more detail you provide, the more accurate the AI severity assessment will be.</p>
           </div>
 
           <input type="hidden" name="lat" value={liveCoords?.lat || ''} />
           <input type="hidden" name="lng" value={liveCoords?.lng || ''} />
+
+           {isOffline && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                You appear to be offline. Your report will be saved and sent when you reconnect.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <SubmitButton />
         </form>

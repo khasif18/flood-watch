@@ -1,6 +1,7 @@
 'use server';
 
 import { summarizeFloodReport } from '@/ai/flows/summarize-flood-reports';
+import { predictSeverity } from '@/ai/flows/predict-severity';
 import { z } from 'zod';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -37,7 +38,6 @@ export async function getSummary(prevState: any, formData: FormData) {
 const reportSchema = z.object({
     name: z.string().min(1, 'Name is required.'),
     location: z.string().min(1, 'Location is required.'),
-    severity: z.enum(['Low', 'Medium', 'High', 'Critical']),
     notes: z.string().optional(),
     lat: z.coerce.number().optional(),
     lng: z.coerce.number().optional(),
@@ -48,7 +48,6 @@ export async function submitReport(prevState: any, formData: FormData) {
     const validatedFields = reportSchema.safeParse({
         name: formData.get('name'),
         location: formData.get('location'),
-        severity: formData.get('severity'),
         notes: formData.get('notes'),
         lat: formData.get('lat'),
         lng: formData.get('lng'),
@@ -63,7 +62,10 @@ export async function submitReport(prevState: any, formData: FormData) {
     }
 
     try {
-        const { name, location, severity, notes, lat, lng } = validatedFields.data;
+        const { name, location, notes, lat, lng } = validatedFields.data;
+
+        // Predict severity using AI
+        const { severity } = await predictSeverity({ report: notes || 'No details provided.' });
 
         await addDoc(collection(db, 'flood-alerts'), {
             name,
