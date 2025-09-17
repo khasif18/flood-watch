@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, memo } from 'react';
+import { useState, useMemo } from 'react';
 import type { FloodAlert, Severity } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
@@ -16,16 +16,16 @@ export type Filters = {
   search: string;
 };
 
+// The map component is dynamically imported to prevent server-side rendering issues.
+const MapView = dynamic(() => import('@/components/map-view'), {
+  ssr: false,
+  loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
+});
+
+
 function DashboardClient({ alerts }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
-
-  const MemoizedMapView = useMemo(() => 
-    dynamic(() => import('@/components/map-view'), {
-      ssr: false,
-      loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
-    }),
-  []);
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
@@ -77,7 +77,7 @@ function DashboardClient({ alerts }: DashboardClientProps) {
       </aside>
 
       <main className="flex-1">
-        <MemoizedMapView
+        <MapView
           alerts={filteredAlerts}
           selectedAlertId={selectedAlertId}
           onSelectAlert={handleSelectAlert}
