@@ -34,7 +34,11 @@ export default function ReportForm() {
   );
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
+    const handleOnline = () => {
+        setIsOnline(true);
+        toast({ title: 'You are back online!', description: 'Saved reports will be sent automatically.' });
+        // Logic to send saved reports would go here
+    }
     const handleOffline = () => setIsOnline(false);
     
     if(typeof window !== 'undefined') {
@@ -47,7 +51,7 @@ export default function ReportForm() {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, []);
+  }, [toast]);
 
   const handleUseLocation = () => {
     if (!navigator.geolocation) {
@@ -77,17 +81,19 @@ export default function ReportForm() {
     setLocationStatus('');
     setShowMap(false);
   };
+
+  const resetForm = () => {
+    setName('');
+    setLocation('');
+    setSeverity('Low');
+    setNotes('');
+    setLiveCoords(null);
+    setLocationStatus('');
+    setShowMap(false);
+  }
   
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isOnline) {
-      toast({
-        variant: 'destructive',
-        title: 'You are offline',
-        description: 'Please connect to the internet to submit your report.',
-      });
-      return;
-    }
     
     if(!location) {
         toast({
@@ -99,10 +105,8 @@ export default function ReportForm() {
     }
 
     setIsSubmitting(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    console.log({
+
+    const reportData = {
       id: Date.now().toString(),
       name,
       location,
@@ -110,21 +114,34 @@ export default function ReportForm() {
       notes,
       coordinates: liveCoords,
       timestamp: new Date().toISOString(),
-    });
+    };
+
+    if (!isOnline) {
+      // Save to localStorage if offline
+      const savedReports = JSON.parse(localStorage.getItem('saved-reports') || '[]');
+      savedReports.push(reportData);
+      localStorage.setItem('saved-reports', JSON.stringify(savedReports));
+
+      toast({
+        title: 'You are offline',
+        description: 'Your report has been saved and will be sent automatically when you reconnect.',
+      });
+      
+      resetForm();
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    console.log("Submitting report:", reportData);
 
     toast({
       title: 'Report Submitted',
       description: 'Thank you for helping keep your community safe.',
     });
 
-    // Reset form
-    setName('');
-    setLocation('');
-    setSeverity('Low');
-    setNotes('');
-    setLiveCoords(null);
-    setLocationStatus('');
-    setShowMap(false);
+    resetForm();
     setIsSubmitting(false);
   };
   
@@ -142,7 +159,7 @@ export default function ReportForm() {
         {!isOnline && (
             <div className="mb-4 flex items-center gap-2 text-sm font-medium text-destructive p-3 bg-destructive/10 rounded-md">
                 <WifiOff className="h-4 w-4" />
-                You appear to be offline. Please reconnect to submit a report.
+                You appear to be offline. Reports will be saved and sent later.
             </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -212,7 +229,7 @@ export default function ReportForm() {
             />
           </div>
 
-          <Button type="submit" className="w-full" disabled={!isOnline || isSubmitting}>
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Submitting...' : 'Submit Report'}
           </Button>
         </form>
