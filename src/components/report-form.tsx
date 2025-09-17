@@ -15,7 +15,7 @@ type Coords = { lat: number; lng: number };
 
 export default function ReportForm() {
   const [location, setLocation] = useState('');
-  const [severity, setSeverity] = useState('Mild');
+  const [severity, setSeverity] = useState('Low');
   const [notes, setNotes] = useState('');
   const [liveCoords, setLiveCoords] = useState<Coords | null>(null);
   const [locationStatus, setLocationStatus] = useState('');
@@ -117,7 +117,7 @@ export default function ReportForm() {
 
     // Reset form
     setLocation('');
-    setSeverity('Mild');
+    setSeverity('Low');
     setNotes('');
     setLiveCoords(null);
     setLocationStatus('');
@@ -151,13 +151,16 @@ export default function ReportForm() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               required
+              disabled={!!liveCoords}
             />
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <Button type="button" onClick={handleUseLocation}>
-              <MapPin className="mr-2 h-4 w-4" /> Use My Live Location
-            </Button>
+            {!liveCoords && (
+              <Button type="button" onClick={handleUseLocation}>
+                <MapPin className="mr-2 h-4 w-4" /> Use My Live Location
+              </Button>
+            )}
             {liveCoords && (
                 <Button type="button" variant="outline" onClick={handleCancelLocation}>Cancel</Button>
             )}
@@ -177,9 +180,9 @@ export default function ReportForm() {
                 <SelectValue placeholder="Select severity" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Low">Mild</SelectItem>
-                <SelectItem value="Medium">Moderate</SelectItem>
-                <SelectItem value="High">Severe</SelectItem>
+                <SelectItem value="Low">Low</SelectItem>
+                <SelectItem value="Medium">Medium</SelectItem>
+                <SelectItem value="High">High</SelectItem>
                 <SelectItem value="Critical">Critical</SelectItem>
               </SelectContent>
             </Select>
