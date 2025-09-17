@@ -1,6 +1,6 @@
 'use client';
 
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import type { FloodAlert, Severity } from '@/lib/types';
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
@@ -48,64 +48,30 @@ const getIcon = (severity: Severity, isSelected: boolean) => {
   });
 };
 
+const getCircleOptions = (severity: Severity) => {
+    const options: Record<Severity, { radius: number; color: string }> = {
+        Low: { radius: 100, color: '#3b82f6' },
+        Medium: { radius: 200, color: '#facc15' },
+        High: { radius: 350, color: 'hsl(var(--accent))' },
+        Critical: { radius: 500, color: 'hsl(var(--destructive))' },
+    };
+    return {
+        ...options[severity],
+        fillOpacity: 0.2,
+        stroke: false,
+    }
+}
+
 export default function MapView({ alerts, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<{ [key: string]: L.Marker }>({});
   
   useEffect(() => {
-    // Fly to new center and zoom
     if (mapRef.current) {
       mapRef.current.flyTo(center, zoom, {
         duration: 0.5,
       });
     }
   }, [center, zoom]);
-
-  useEffect(() => {
-    if (!mapRef.current) return;
-    
-    // Remove markers that are no longer in the alerts list
-    Object.keys(markersRef.current).forEach(alertId => {
-      if (!alerts.find(a => a.id === alertId)) {
-        if(mapRef.current?.hasLayer(markersRef.current[alertId])) {
-           mapRef.current?.removeLayer(markersRef.current[alertId]);
-        }
-        delete markersRef.current[alertId];
-      }
-    });
-
-    // Add/update markers
-    alerts.forEach(alert => {
-      const isSelected = selectedAlertId === alert.id;
-      const icon = getIcon(alert.severity, isSelected);
-      
-      if (markersRef.current[alert.id]) {
-        // Update existing marker
-        const marker = markersRef.current[alert.id];
-        marker.setIcon(icon);
-        if (isSelected) {
-          marker.setZIndexOffset(1000);
-        } else {
-          marker.setZIndexOffset(0);
-        }
-      } else {
-        // Create new marker
-        const marker = L.marker([alert.coordinates.lat, alert.coordinates.lng], { icon })
-          .on('click', () => onSelectAlert(alert.id));
-        
-        marker.bindPopup(`
-          <div class="font-bold">${alert.location}</div>
-          <div class="capitalize">Severity: ${alert.severity}</div>
-        `);
-        
-        markersRef.current[alert.id] = marker;
-        if(mapRef.current) {
-            marker.addTo(mapRef.current);
-        }
-      }
-    });
-
-  }, [alerts, selectedAlertId, onSelectAlert]);
   
   return (
     <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
@@ -114,12 +80,39 @@ export default function MapView({ alerts, selectedAlertId, onSelectAlert, center
         zoom={zoom}
         style={{ height: '100%', width: '100%' }}
         scrollWheelZoom={true}
-        ref={mapRef}
+        whenCreated={(map) => { mapRef.current = map; }}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
           url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
         />
+        {alerts.map(alert => {
+          const isSelected = selectedAlertId === alert.id;
+          const icon = getIcon(alert.severity, isSelected);
+          const circleOptions = getCircleOptions(alert.severity);
+
+          return (
+            <Marker
+              key={alert.id}
+              position={[alert.coordinates.lat, alert.coordinates.lng]}
+              icon={icon}
+              eventHandlers={{
+                click: () => onSelectAlert(alert.id),
+              }}
+              zIndexOffset={isSelected ? 1000 : 0}
+            >
+              <Popup>
+                <div className="font-bold">{alert.location}</div>
+                <div className="capitalize">Severity: {alert.severity}</div>
+              </Popup>
+              <Circle 
+                center={[alert.coordinates.lat, alert.coordinates.lng]} 
+                radius={circleOptions.radius}
+                pathOptions={circleOptions}
+              />
+            </Marker>
+          )
+        })}
       </MapContainer>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import type { FloodAlert, Severity } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
@@ -15,8 +15,7 @@ export type Filters = {
   search: string;
 };
 
-// The map component is dynamically imported to prevent server-side rendering issues,
-// and wrapped in useMemo to ensure it's only loaded once.
+// The map component is dynamically imported to prevent server-side rendering issues.
 const MapView = dynamic(() => import('@/components/map-view'), {
   ssr: false,
   loading: () => <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
@@ -26,6 +25,7 @@ const MapView = dynamic(() => import('@/components/map-view'), {
 export default function DashboardClient({ alerts }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
@@ -41,6 +41,9 @@ export default function DashboardClient({ alerts }: DashboardClientProps) {
 
   const handleSelectAlert = (id: string | null) => {
     setSelectedAlertId(id);
+    if (id && audioRef.current) {
+        audioRef.current.play().catch(error => console.error("Audio play failed:", error));
+    }
   };
   
   const center = useMemo(() => {
@@ -75,6 +78,7 @@ export default function DashboardClient({ alerts }: DashboardClientProps) {
           center={center}
           zoom={defaultZoom}
         />
+        <audio ref={audioRef} src="/beep.mp3" preload="auto"></audio>
       </main>
     </>
   );
