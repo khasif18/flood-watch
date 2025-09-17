@@ -31,12 +31,14 @@ export default function ReportFormMap({ coords }: ReportFormMapProps) {
             markerRef.current.setLatLng(position);
         }
     }
-  }, [coords]);
+  }, [coords, position]);
   
   useEffect(() => {
-    // Cleanup function to run when the component unmounts
+    // This effect runs only once when the component mounts.
+    // The cleanup function it returns will be called when the component unmounts.
     return () => {
       if (mapRef.current) {
+        // This is the key part: properly remove the map instance.
         mapRef.current.remove();
         mapRef.current = null;
       }
@@ -50,7 +52,10 @@ export default function ReportFormMap({ coords }: ReportFormMapProps) {
         style={{ height: '100%', width: '100%' }} 
         scrollWheelZoom={false}
         whenCreated={(mapInstance) => {
-          mapRef.current = mapInstance;
+          // This prevents re-initialization on the same container
+          if (mapRef.current === null) {
+            mapRef.current = mapInstance;
+          }
         }}
     >
       <TileLayer
