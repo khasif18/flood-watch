@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { getSummary } from '@/app/actions';
 import type { FloodAlert, Severity } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +38,7 @@ function SubmitButton() {
 
 export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
   const initialState = { message: null, summary: null };
-  const [state, dispatch] = useFormState(getSummary, initialState);
+  const [state, dispatch] = useActionState(getSummary, initialState);
 
   return (
     <ScrollArea className="h-full">

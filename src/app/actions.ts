@@ -44,7 +44,7 @@ const reportSchema = z.object({
 });
 
 
-export async function submitReport(prevState: any, formData: FormData) {
+export async function submitReport(prevState: any, formData: FormData): Promise<{ message: string | null; success: boolean, errors: any }> {
     const validatedFields = reportSchema.safeParse({
         name: formData.get('name'),
         location: formData.get('location'),
@@ -84,6 +84,7 @@ export async function submitReport(prevState: any, formData: FormData) {
         return {
             message: 'Report submitted successfully!',
             success: true,
+            errors: null,
         }
 
     } catch (error) {
@@ -91,6 +92,7 @@ export async function submitReport(prevState: any, formData: FormData) {
         return {
             message: 'Failed to submit report. Please try again.',
             success: false,
+            errors: null,
         };
     }
 }
