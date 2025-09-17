@@ -15,8 +15,6 @@ type Coords = { lat: number; lng: number };
 
 export default function ReportForm() {
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [location, setLocation] = useState('');
   const [severity, setSeverity] = useState('Low');
   const [notes, setNotes] = useState('');
@@ -107,8 +105,6 @@ export default function ReportForm() {
     console.log({
       id: Date.now().toString(),
       name,
-      email,
-      phone,
       location,
       severity,
       notes,
@@ -123,8 +119,6 @@ export default function ReportForm() {
 
     // Reset form
     setName('');
-    setEmail('');
-    setPhone('');
     setLocation('');
     setSeverity('Low');
     setNotes('');
@@ -152,39 +146,16 @@ export default function ReportForm() {
             </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name *</Label>
-              <Input
-                id="name"
-                placeholder="e.g., John Doe"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number *</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="e.g., 9876543210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                required
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="name">Full Name *</Label>
+            <Input
+              id="name"
+              placeholder="e.g., John Doe"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
           </div>
-           <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="e.g., john@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
 
           <div className="space-y-2">
             <Label htmlFor="location">Location / Landmark *</Label>
