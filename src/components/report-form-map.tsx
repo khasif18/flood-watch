@@ -1,6 +1,5 @@
 'use client';
 
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useRef, useEffect } from 'react';
@@ -20,58 +19,50 @@ interface ReportFormMapProps {
 }
 
 export default function ReportFormMap({ coords }: ReportFormMapProps) {
-  const mapRef = useRef<L.Map | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
-  const position: [number, number] = [coords.lat, coords.lng];
 
   useEffect(() => {
-    if (mapRef.current) {
-        mapRef.current.setView(position, 15);
-        if (markerRef.current) {
-            markerRef.current.setLatLng(position);
-        }
+    // Initialize the map only if the container exists and a map instance isn't already there.
+    if (mapContainerRef.current && !mapInstanceRef.current) {
+      const map = L.map(mapContainerRef.current).setView([coords.lat, coords.lng], 15);
+      mapInstanceRef.current = map;
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map);
+
+      const marker = L.marker([coords.lat, coords.lng]).addTo(map)
+        .bindPopup('Your reported location')
+        .openPopup();
+      markerRef.current = marker;
+      
+      map.invalidateSize();
     }
-  }, [coords, position]);
-  
-  useEffect(() => {
-    // This effect runs only once when the component mounts.
-    // The cleanup function it returns will be called when the component unmounts.
+
+    // This is the cleanup function. It runs when the component unmounts.
     return () => {
-      if (mapRef.current) {
-        // This is the key part: properly remove the map instance.
-        mapRef.current.remove();
-        mapRef.current = null;
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
       }
     };
-  }, []);
+  }, []); // Empty dependency array ensures this runs only once on mount and cleans up on unmount.
+
+  // This effect handles updates to the coordinates after the map is initialized.
+  useEffect(() => {
+    if (mapInstanceRef.current && markerRef.current) {
+      const newLatLng = L.latLng(coords.lat, coords.lng);
+      mapInstanceRef.current.setView(newLatLng, 15);
+      markerRef.current.setLatLng(newLatLng);
+    }
+  }, [coords]);
 
   return (
-    <MapContainer 
-        center={position} 
-        zoom={15} 
+    <div 
+        ref={mapContainerRef} 
         style={{ height: '100%', width: '100%' }} 
-        scrollWheelZoom={false}
-        whenCreated={(mapInstance) => {
-          // This prevents re-initialization on the same container
-          if (mapRef.current === null) {
-            mapRef.current = mapInstance;
-          }
-        }}
-    >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
-      <Marker 
-        position={position}
-        ref={(markerInstance) => {
-            if (markerInstance) {
-                markerRef.current = markerInstance;
-            }
-        }}
-      >
-        <Popup>Your reported location</Popup>
-      </Marker>
-    </MapContainer>
+    />
   );
 }
