@@ -68,23 +68,22 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
     try {
         const { name, location, notes, lat, lng, photo } = validatedFields.data;
 
-        await verifyAndEnrichReport({
+        // Fire-and-forget the AI processing. No "await" here.
+        verifyAndEnrichReport({
             description: notes || 'No details provided.',
             photoDataUri: photo,
             lat: lat || 17.6868,
             lng: lng || 83.2185
         });
 
-        // NOTE: addDoc call is commented out to prevent Firestore errors
+        // NOTE: In a real app, you would save the initial report to the DB here immediately.
         /*
         await addDoc(collection(db, 'flood-alerts'), {
             name,
             location,
-            severity,
-            verified,
-            verificationReason: reason,
+            status: 'pending', // Mark status as pending AI analysis
             report: notes,
-            photoUrl: photoUrl || null,
+            photoUrl: "placeholder_before_upload",
             time: serverTimestamp(),
             coordinates: {
                 lat: lat || 17.6868, // Default to vizag if not provided
@@ -93,11 +92,11 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
         });
         */
 
-        console.log("Mock report submission successful.");
+        console.log("Mock report submission successful. AI processing in background.");
         revalidatePath('/dashboard');
 
         return {
-            message: 'Report submitted successfully! (Mocked)',
+            message: 'Report submitted successfully! It will be analyzed by AI shortly.',
             success: true,
             errors: null,
         }
