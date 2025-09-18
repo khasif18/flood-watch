@@ -1,16 +1,18 @@
 'use client';
 
 import { useState, useMemo, useRef } from 'react';
-import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
+import type { FloodAlert, Severity, WaterLevelSensor, WeatherData } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
-import SensorList from '@/components/sensor-list'; // New import
+import SensorList from '@/components/sensor-list';
+import WeatherForecast from '@/components/weather-forecast';
 import dynamic from 'next/dynamic';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable';
 
 interface DashboardClientProps {
   alerts: FloodAlert[];
   sensors: WaterLevelSensor[];
+  weather: WeatherData;
 }
 
 export type Filters = {
@@ -25,7 +27,7 @@ const MapView = dynamic(() => import('@/components/map-view'), {
 });
 
 
-export default function DashboardClient({ alerts, sensors }: DashboardClientProps) {
+export default function DashboardClient({ alerts, sensors, weather }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -58,7 +60,7 @@ export default function DashboardClient({ alerts, sensors }: DashboardClientProp
 
   return (
     <ResizablePanelGroup direction="horizontal" className="h-full w-full">
-      <ResizablePanel defaultSize={35} minSize={25} maxSize={45}>
+      <ResizablePanel defaultSize={30} minSize={25} maxSize={40}>
          <aside className="w-full h-full flex-shrink-0 bg-card border-r flex flex-col">
           <div className="flex-grow overflow-y-auto">
             {selectedAlert ? (
@@ -75,7 +77,7 @@ export default function DashboardClient({ alerts, sensors }: DashboardClientProp
         </aside>
       </ResizablePanel>
       <ResizableHandle withHandle />
-      <ResizablePanel defaultSize={65}>
+      <ResizablePanel defaultSize={50} minSize={30}>
         <ResizablePanelGroup direction="vertical">
             <ResizablePanel defaultSize={70} minSize={50}>
                 <main className="flex-1 h-full w-full">
@@ -95,6 +97,10 @@ export default function DashboardClient({ alerts, sensors }: DashboardClientProp
             </ResizablePanel>
         </ResizablePanelGroup>
       </ResizablePanel>
+       <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={20} minSize={15} maxSize={30}>
+            <WeatherForecast weather={weather} />
+        </ResizablePanel>
        <audio ref={audioRef} src="/beep.mp3" preload="auto"></audio>
     </ResizablePanelGroup>
   );

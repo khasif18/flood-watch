@@ -2,9 +2,9 @@ import Dashboard from '@/app/dashboard';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Waves, LogOut } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import type { FloodAlert, WaterLevelSensor } from '@/lib/types';
+import type { FloodAlert, WaterLevelSensor, WeatherData } from '@/lib/types';
 import { floodAlerts as mockAlerts } from '@/lib/data';
+import { format, addDays } from 'date-fns';
 
 
 async function getFloodAlerts(): Promise<FloodAlert[]> {
@@ -59,10 +59,32 @@ async function getSensorReadings(): Promise<WaterLevelSensor[]> {
     ];
 }
 
+async function getWeatherForecast(): Promise<WeatherData> {
+    // Mock weather data for Visakhapatnam
+    const today = new Date();
+    return {
+        current: {
+            temperature: 31,
+            feelsLike: 35,
+            precipitation: 65,
+            windSpeed: 15,
+            condition: 'Rain',
+        },
+        forecast: [
+            { day: format(today, 'EEE'), high: 32, low: 27, condition: 'Thunderstorm' },
+            { day: format(addDays(today, 1), 'EEE'), high: 31, low: 26, condition: 'Rain' },
+            { day: format(addDays(today, 2), 'EEE'), high: 30, low: 26, condition: 'PartlyCloudy' },
+            { day: format(addDays(today, 3), 'EEE'), high: 33, low: 27, condition: 'Sunny' },
+            { day: format(addDays(today, 4), 'EEE'), high: 32, low: 28, condition: 'PartlyCloudy' },
+        ],
+    };
+}
+
 
 export default async function DashboardPage() {
   const alerts = await getFloodAlerts();
   const sensors = await getSensorReadings();
+  const weather = await getWeatherForecast();
 
   return (
     <div className="flex flex-col h-screen bg-background text-foreground">
@@ -84,7 +106,7 @@ export default async function DashboardPage() {
         </div>
       </header>
       <div className="flex-grow overflow-hidden">
-        <Dashboard alerts={alerts} sensors={sensors} />
+        <Dashboard alerts={alerts} sensors={sensors} weather={weather} />
       </div>
     </div>
   );
