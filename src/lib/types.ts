@@ -10,6 +10,9 @@ export type FloodAlert = {
     lat: number;
     lng: number;
   };
+  verified?: boolean;
+  verificationReason?: string;
+  photoUrl?: string;
 };
 
 export type WaterLevelSensor = {

@@ -1,11 +1,13 @@
 'use server';
 
 import { summarizeFloodReport } from '@/ai/flows/summarize-flood-reports';
-import { predictSeverity } from '@/ai/flows/predict-severity';
+import { verifyAndEnrichReport } from '@/ai/flows/verify-and-enrich-report';
 import { z } from 'zod';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { revalidatePath } from 'next/cache';
+import type { FloodAlert } from '@/lib/types';
+import haversine from 'haversine-distance';
 
 const summarySchema = z.object({
   report: z.string().min(1, { message: 'Report cannot be empty.' }),
@@ -41,6 +43,7 @@ const reportSchema = z.object({
     notes: z.string().optional(),
     lat: z.coerce.number().optional(),
     lng: z.coerce.number().optional(),
+    photo: z.string().optional(),
 });
 
 
@@ -51,6 +54,7 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
         notes: formData.get('notes'),
         lat: formData.get('lat'),
         lng: formData.get('lng'),
+        photo: formData.get('photo'),
     });
 
     if (!validatedFields.success) {
@@ -62,16 +66,23 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
     }
 
     try {
-        const { name, location, notes, lat, lng } = validatedFields.data;
+        const { name, location, notes, lat, lng, photo } = validatedFields.data;
 
-        // Predict severity using AI
-        const { severity } = await predictSeverity({ report: notes || 'No details provided.' });
+        const { severity, verified, reason, photoUrl } = await verifyAndEnrichReport({
+            description: notes || 'No details provided.',
+            photoDataUri: photo,
+            lat: lat || 17.6868,
+            lng: lng || 83.2185
+        });
 
         await addDoc(collection(db, 'flood-alerts'), {
             name,
             location,
             severity,
+            verified,
+            verificationReason: reason,
             report: notes,
+            photoUrl: photoUrl || null,
             time: serverTimestamp(),
             coordinates: {
                 lat: lat || 17.6868, // Default to vizag if not provided
@@ -82,7 +93,7 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
         revalidatePath('/dashboard');
 
         return {
-            message: 'Report submitted successfully!',
+            message: 'Report submitted successfully! It is now being verified by our AI system.',
             success: true,
             errors: null,
         }
@@ -95,4 +106,38 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
             errors: null,
         };
     }
+}
+
+
+export async function findNearbyAlerts(lat: number, lng: number, radiusInMeters: number): Promise<FloodAlert[]> {
+    const alertsCol = collection(db, 'flood-alerts');
+    
+    // Firestore doesn't support geo queries natively in this way. 
+    // We fetch all and filter. For a production app, use a Geo-capable DB or service like Geofire.
+    const alertSnapshot = await getDocs(alertsCol);
+
+    const nearbyAlerts: FloodAlert[] = [];
+
+    alertSnapshot.docs.forEach(doc => {
+        const data = doc.data();
+        const docCoords = data.coordinates;
+
+        if (docCoords) {
+            const distance = haversine({ latitude: lat, longitude: lng }, { latitude: docCoords.lat, longitude: docCoords.lng });
+            if (distance <= radiusInMeters) {
+                nearbyAlerts.push({
+                    id: doc.id,
+                    location: data.location,
+                    severity: data.severity,
+                    time: (data.time as Timestamp)?.toDate().toISOString() || new Date().toISOString(),
+                    report: data.report,
+                    coordinates: data.coordinates,
+                    verified: data.verified,
+                    photoUrl: data.photoUrl,
+                });
+            }
+        }
+    });
+
+    return nearbyAlerts;
 }

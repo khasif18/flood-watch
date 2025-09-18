@@ -7,12 +7,13 @@ import type { FloodAlert, Severity } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Clock, Zap, Bot } from 'lucide-react';
+import { ArrowLeft, Clock, Zap, Bot, CheckCircle, XCircle, AlertTriangle, Camera } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { Separator } from './ui/separator';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import Image from 'next/image';
 
 interface ReportDetailProps {
   alert: FloodAlert;
@@ -25,6 +26,25 @@ const severityClasses: Record<Severity, string> = {
   Medium: 'bg-yellow-500 text-black',
   Low: 'bg-primary/80 text-primary-foreground',
 };
+
+const verificationStatusConfig = {
+    true: {
+        icon: <CheckCircle className="w-5 h-5 text-green-500" />,
+        text: 'Verified Report',
+        className: 'text-green-600 dark:text-green-400',
+    },
+    false: {
+        icon: <XCircle className="w-5 h-5 text-red-500" />,
+        text: 'Unverified Report',
+        className: 'text-red-600 dark:text-red-400',
+    },
+    default: {
+        icon: <AlertTriangle className="w-5 h-5 text-amber-500" />,
+        text: 'Verification Pending',
+        className: 'text-amber-600 dark:text-amber-400',
+    }
+}
+
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -39,6 +59,8 @@ function SubmitButton() {
 export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
   const initialState = { message: null, summary: null };
   const [state, dispatch] = useActionState(getSummary, initialState);
+  
+  const verification = verificationStatusConfig[alert.verified as keyof typeof verificationStatusConfig] || verificationStatusConfig.default;
 
   return (
     <ScrollArea className="h-full">
@@ -60,10 +82,29 @@ export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
               <Clock className="h-4 w-4" />
               <span>{format(new Date(alert.time), "PPPp")}</span>
             </div>
+             <div className={cn("flex items-center gap-2 text-sm font-semibold", verification.className)}>
+                {verification.icon}
+                <span>{verification.text}</span>
+            </div>
           </CardHeader>
-          <CardContent>
-            <h3 className="font-semibold mb-2 text-foreground">Full Report</h3>
-            <p className="text-sm whitespace-pre-wrap leading-relaxed">{alert.report}</p>
+          <CardContent className="space-y-4">
+            <div>
+                <h3 className="font-semibold mb-2 text-foreground">AI Verification Analysis</h3>
+                <p className="text-sm text-muted-foreground italic">"{alert.verificationReason || 'AI analysis pending.'}"</p>
+            </div>
+            <Separator />
+            <div>
+                <h3 className="font-semibold mb-2 text-foreground">Full Report</h3>
+                <p className="text-sm whitespace-pre-wrap leading-relaxed">{alert.report || "No description provided."}</p>
+            </div>
+            {alert.photoUrl && (
+                <div>
+                    <h3 className="font-semibold mb-2 text-foreground flex items-center gap-2"><Camera /> Submitted Photo</h3>
+                    <div className="relative aspect-video w-full rounded-lg overflow-hidden border">
+                        <Image src={alert.photoUrl} alt="Submitted flood report photo" fill style={{ objectFit: 'cover' }}/>
+                    </div>
+                </div>
+            )}
           </CardContent>
         </Card>
 

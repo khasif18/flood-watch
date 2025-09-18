@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { MapPin } from 'lucide-react';
+import { MapPin, Camera, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { submitReport } from '@/app/actions';
 import { Alert, AlertDescription } from './ui/alert';
+import Image from 'next/image';
 
 type Coords = { lat: number; lng: number };
 
@@ -29,7 +30,11 @@ export default function ReportForm() {
   const [liveCoords, setLiveCoords] = useState<Coords | null>(null);
   const [locationStatus, setLocationStatus] = useState('');
   const [showMap, setShowMap] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoData, setPhotoData] = useState<string | null>(null);
+
   const formRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
@@ -75,6 +80,8 @@ export default function ReportForm() {
       setLiveCoords(null);
       setLocationStatus('');
       setShowMap(false);
+      setPhotoPreview(null);
+      setPhotoData(null);
     }
   }, [state, toast]);
 
@@ -106,6 +113,19 @@ export default function ReportForm() {
     setLocationStatus('');
     setShowMap(false);
   };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        setPhotoPreview(result);
+        setPhotoData(result); // This is the data URI
+      };
+      reader.readAsDataURL(file);
+    }
+  };
   
   const MapComponent = Map.current;
 
@@ -114,7 +134,7 @@ export default function ReportForm() {
       <CardHeader>
         <CardTitle>Report a Flood</CardTitle>
         <CardDescription>
-          Fill out the form below to report a flooding incident in Visakhapatnam. The system will automatically assess the severity.
+          Fill out the form to report a flooding incident. Our AI system will analyze your report and an optional photo to verify and assess the severity.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -171,8 +191,47 @@ export default function ReportForm() {
              <p className="text-xs text-muted-foreground">The more detail you provide, the more accurate the AI severity assessment will be.</p>
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="photo">Add a Photo (Optional)</Label>
+            {photoPreview ? (
+              <div className="relative">
+                <Image src={photoPreview} alt="Flood preview" width={200} height={150} className="rounded-md border object-cover" />
+                <Button 
+                  type="button" 
+                  variant="destructive" 
+                  size="icon" 
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                  onClick={() => {
+                    setPhotoPreview(null);
+                    setPhotoData(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                <Camera className="mr-2 h-4 w-4" />
+                Upload Photo
+              </Button>
+            )}
+            <Input 
+              type="file" 
+              id="photo-upload" 
+              name="photo-upload"
+              className="hidden" 
+              ref={fileInputRef} 
+              onChange={handleFileChange}
+              accept="image/*"
+            />
+            <p className="text-xs text-muted-foreground">A photo greatly helps in verifying the report.</p>
+          </div>
+
+
           <input type="hidden" name="lat" value={liveCoords?.lat || ''} />
           <input type="hidden" name="lng" value={liveCoords?.lng || ''} />
+          <input type="hidden" name="photo" value={photoData || ''} />
 
            {isOffline && (
             <Alert variant="destructive">
