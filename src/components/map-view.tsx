@@ -1,9 +1,9 @@
 'use client';
 
-import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
 import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import L from 'leaflet';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Waves } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -16,6 +16,18 @@ interface MapViewProps {
   center: [number, number];
   zoom: number;
 }
+
+// A component to handle updating the map view imperatively
+function MapUpdater({ center, zoom }: { center: [number, number], zoom: number }) {
+  const map = useMap();
+  useEffect(() => {
+    map.flyTo(center, zoom, {
+      duration: 0.5
+    });
+  }, [center, zoom, map]);
+  return null;
+}
+
 
 const getReportIcon = (severity: Severity, isSelected: boolean) => {
   const severityColors: Record<Severity, string> = {
@@ -88,20 +100,10 @@ const getCircleOptions = (severity: Severity) => {
 }
 
 export default function MapView({ alerts, sensors, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
-  const mapRef = useRef<L.Map | null>(null);
-  
-  useEffect(() => {
-    if (mapRef.current) {
-      mapRef.current.flyTo(center, zoom, {
-        duration: 0.5,
-      });
-    }
-  }, [center, zoom]);
   
   return (
     <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
       <MapContainer
-        ref={mapRef}
         center={center}
         zoom={zoom}
         style={{ height: '100%', width: '100%' }}
@@ -111,6 +113,7 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <MapUpdater center={center} zoom={zoom} />
         {alerts.map(alert => {
           const isSelected = selectedAlertId === alert.id;
           const icon = getReportIcon(alert.severity, isSelected);
