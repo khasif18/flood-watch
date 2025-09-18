@@ -22,6 +22,7 @@ export default function ReportFormMap({ coords }: ReportFormMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const apiKey = 'fea5c74c621148bc942f7dcf039204fc';
 
   useEffect(() => {
     // Initialize the map only if the container exists and a map instance isn't already there.
@@ -29,8 +30,8 @@ export default function ReportFormMap({ coords }: ReportFormMapProps) {
       const map = L.map(mapContainerRef.current).setView([coords.lat, coords.lng], 15);
       mapInstanceRef.current = map;
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      L.tileLayer(`https://{s}.tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?apikey=${apiKey}`, {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://www.thunderforest.com/">Thunderforest</a>',
       }).addTo(map);
 
       const marker = L.marker([coords.lat, coords.lng]).addTo(map)

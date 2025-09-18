@@ -89,6 +89,7 @@ const getCircleOptions = (severity: Severity) => {
 
 export default function MapView({ alerts, sensors, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
+  const apiKey = 'fea5c74c621148bc942f7dcf039204fc';
   
   useEffect(() => {
     if (mapRef.current) {
@@ -108,8 +109,8 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
         whenCreated={(map) => { mapRef.current = map; }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://www.thunderforest.com/">Thunderforest</a>'
+          url={`https://{s}.tile.thunderforest.com/transport-dark/{z}/{x}/{y}.png?apikey=${apiKey}`}
         />
         {alerts.map(alert => {
           const isSelected = selectedAlertId === alert.id;
