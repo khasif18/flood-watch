@@ -8,10 +8,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { MapPin, Camera, X } from 'lucide-react';
+import { MapPin, Camera, X, Video, RefreshCw } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { submitReport } from '@/app/actions';
-import { Alert, AlertDescription } from './ui/alert';
+import { Alert, AlertTitle, AlertDescription } from './ui/alert';
 import Image from 'next/image';
 
 type Coords = { lat: number; lng: number };
@@ -32,9 +32,12 @@ export default function ReportForm() {
   const [showMap, setShowMap] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoData, setPhotoData] = useState<string | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
   const formRef = useRef<HTMLFormElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
@@ -65,6 +68,42 @@ export default function ReportForm() {
   );
 
   const [state, dispatch] = useActionState(submitReport, { message: null, success: false, errors: undefined });
+
+  useEffect(() => {
+    const getCameraPermission = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setHasCameraPermission(false);
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this feature.',
+        });
+      }
+    };
+
+    getCameraPermission();
+
+    // Cleanup function
+    return () => {
+        if (videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+        }
+    }
+  }, [toast]);
+
 
   useEffect(() => {
     if (state.message) {
@@ -114,16 +153,17 @@ export default function ReportForm() {
     setShowMap(false);
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        setPhotoPreview(result);
-        setPhotoData(result); // This is the data URI
-      };
-      reader.readAsDataURL(file);
+  const handleCapturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        context?.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+        const dataUrl = canvas.toDataURL('image/jpeg');
+        setPhotoPreview(dataUrl);
+        setPhotoData(dataUrl);
     }
   };
   
@@ -191,43 +231,47 @@ export default function ReportForm() {
              <p className="text-xs text-muted-foreground">The more detail you provide, the more accurate the AI severity assessment will be.</p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="photo">Add a Photo (Optional)</Label>
-            {photoPreview ? (
-              <div className="relative">
-                <Image src={photoPreview} alt="Flood preview" width={200} height={150} className="rounded-md border object-cover" />
-                <Button 
-                  type="button" 
-                  variant="destructive" 
-                  size="icon" 
-                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                  onClick={() => {
-                    setPhotoPreview(null);
-                    setPhotoData(null);
-                    if (fileInputRef.current) fileInputRef.current.value = '';
-                  }}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            ) : (
-              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                <Camera className="mr-2 h-4 w-4" />
-                Upload Photo
-              </Button>
-            )}
-            <Input 
-              type="file" 
-              id="photo-upload" 
-              name="photo-upload"
-              className="hidden" 
-              ref={fileInputRef} 
-              onChange={handleFileChange}
-              accept="image/*"
-            />
+          <div className="space-y-4">
+            <Label>Add a Photo (Optional)</Label>
+            <div className="p-4 border-2 border-dashed rounded-lg">
+              {!photoPreview && hasCameraPermission === true && (
+                  <div className="space-y-4">
+                      <div className="relative aspect-video w-full rounded-md overflow-hidden bg-black">
+                          <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                      </div>
+                      <Button type="button" onClick={handleCapturePhoto} className="w-full">
+                          <Camera className="mr-2 h-4 w-4" /> Capture Photo
+                      </Button>
+                  </div>
+              )}
+              {photoPreview && (
+                  <div className="space-y-4">
+                      <div className="relative aspect-video w-full rounded-md overflow-hidden border">
+                          <Image src={photoPreview} alt="Flood preview" layout="fill" objectFit="cover" />
+                      </div>
+                      <Button type="button" variant="outline" onClick={() => setPhotoPreview(null)} className="w-full">
+                          <RefreshCw className="mr-2 h-4 w-4" /> Retake Photo
+                      </Button>
+                  </div>
+              )}
+               {hasCameraPermission === false && (
+                    <Alert variant="destructive">
+                      <Video className="h-4 w-4"/>
+                      <AlertTitle>Camera Access Required</AlertTitle>
+                      <AlertDescription>
+                        Please allow camera access in your browser settings to add a photo.
+                      </AlertDescription>
+                    </Alert>
+                )}
+                 {hasCameraPermission === null && (
+                    <div className="flex items-center justify-center h-32">
+                        <p className="text-muted-foreground">Requesting camera permission...</p>
+                    </div>
+                 )}
+            </div>
             <p className="text-xs text-muted-foreground">A photo greatly helps in verifying the report.</p>
           </div>
-
+          <canvas ref={canvasRef} className="hidden" />
 
           <input type="hidden" name="lat" value={liveCoords?.lat || ''} />
           <input type="hidden" name="lng" value={liveCoords?.lng || ''} />
