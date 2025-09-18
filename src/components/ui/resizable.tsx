@@ -2,7 +2,12 @@
 
 import * as React from "react"
 import { GripVertical } from "lucide-react"
-import { ImperativePanelHandle, Panel, PanelGroup } from "react-resizable-panels"
+import {
+  Panel,
+  PanelGroup,
+  PanelResizeHandle,
+  type ImperativePanelHandle,
+} from "react-resizable-panels"
 
 import { cn } from "@/lib/utils"
 
@@ -25,11 +30,11 @@ const ResizablePanel = Panel
 
 const ResizableHandle = React.forwardRef<
   ImperativePanelHandle,
-  React.ComponentProps<typeof PanelGroup.Handle> & {
+  React.ComponentProps<typeof PanelResizeHandle> & {
     withHandle?: boolean
   }
 >(({ className, withHandle, ...props }, ref) => (
-  <PanelGroup.Handle
+  <PanelResizeHandle
     ref={ref}
     className={cn(
       "relative flex w-px items-center justify-center bg-border after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 data-[panel-group-direction=vertical]:h-px data-[panel-group-direction=vertical]:w-full data-[panel-group-direction=vertical]:after:left-0 data-[panel-group-direction=vertical]:after:h-1 data-[panel-group-direction=vertical]:after:w-full data-[panel-group-direction=vertical]:after:-translate-y-1/2 data-[panel-group-direction=vertical]:after:translate-x-0 [&[data-panel-group-direction=vertical]>div]:rotate-90",
@@ -42,7 +47,7 @@ const ResizableHandle = React.forwardRef<
         <GripVertical className="h-2.5 w-2.5" />
       </div>
     )}
-  </PanelGroup.Handle>
+  </PanelResizeHandle>
 ))
 ResizableHandle.displayName = "ResizableHandle"
 
