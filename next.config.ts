@@ -40,12 +40,6 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
-      {
-        protocol: 'https',
-        hostname: '*.tile.thunderforest.com',
-        port: '',
-        pathname: '/**',
-      }
     ],
   },
 };
