@@ -4,7 +4,9 @@ import { useState, useMemo, useRef } from 'react';
 import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
+import SensorList from '@/components/sensor-list'; // New import
 import dynamic from 'next/dynamic';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable';
 
 interface DashboardClientProps {
   alerts: FloodAlert[];
@@ -55,33 +57,45 @@ export default function DashboardClient({ alerts, sensors }: DashboardClientProp
   const defaultZoom = useMemo(() => selectedAlertId ? 14 : 11, [selectedAlertId]);
 
   return (
-    <>
-      <aside className="w-full max-w-md flex-shrink-0 bg-card border-r flex flex-col">
-        <div className="flex-grow overflow-y-auto">
-          {selectedAlert ? (
-            <ReportDetail alert={selectedAlert} onBack={() => handleSelectAlert(null)} />
-          ) : (
-            <ReportList
-              alerts={filteredAlerts}
-              filters={filters}
-              onSetFilters={setFilters}
-              onSelectAlert={handleSelectAlert}
-            />
-          )}
-        </div>
-      </aside>
-
-      <main className="flex-1">
-        <MapView
-          alerts={filteredAlerts}
-          sensors={sensors}
-          selectedAlertId={selectedAlertId}
-          onSelectAlert={handleSelectAlert}
-          center={center}
-          zoom={defaultZoom}
-        />
-        <audio ref={audioRef} src="/beep.mp3" preload="auto"></audio>
-      </main>
-    </>
+    <ResizablePanelGroup direction="horizontal" className="h-full w-full">
+      <ResizablePanel defaultSize={35} minSize={25} maxSize={45}>
+         <aside className="w-full h-full flex-shrink-0 bg-card border-r flex flex-col">
+          <div className="flex-grow overflow-y-auto">
+            {selectedAlert ? (
+              <ReportDetail alert={selectedAlert} onBack={() => handleSelectAlert(null)} />
+            ) : (
+              <ReportList
+                alerts={filteredAlerts}
+                filters={filters}
+                onSetFilters={setFilters}
+                onSelectAlert={handleSelectAlert}
+              />
+            )}
+          </div>
+        </aside>
+      </ResizablePanel>
+      <ResizableHandle withHandle />
+      <ResizablePanel defaultSize={65}>
+        <ResizablePanelGroup direction="vertical">
+            <ResizablePanel defaultSize={70} minSize={50}>
+                <main className="flex-1 h-full w-full">
+                    <MapView
+                    alerts={filteredAlerts}
+                    sensors={sensors}
+                    selectedAlertId={selectedAlertId}
+                    onSelectAlert={handleSelectAlert}
+                    center={center}
+                    zoom={defaultZoom}
+                    />
+                </main>
+            </ResizablePanel>
+            <ResizableHandle withHandle />
+            <ResizablePanel defaultSize={30} minSize={20}>
+                <SensorList sensors={sensors} />
+            </ResizablePanel>
+        </ResizablePanelGroup>
+      </ResizablePanel>
+       <audio ref={audioRef} src="/beep.mp3" preload="auto"></audio>
+    </ResizablePanelGroup>
   );
 }

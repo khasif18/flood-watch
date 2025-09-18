@@ -57,6 +57,14 @@ async function getSensorReadings(): Promise<WaterLevelSensor[]> {
             status: 'High',
             lastReading: new Date(Date.now() - 3600 * 1000 * 0.15).toISOString(),
             coordinates: { lat: 17.695, lng: 83.276 },
+        },
+        {
+            id: 'sensor-04',
+            location: 'Meghadri Gedda Reservoir',
+            waterLevel: 8.9,
+            status: 'Critical',
+            lastReading: new Date(Date.now() - 3600 * 1000 * 0.05).toISOString(),
+            coordinates: { lat: 17.76, lng: 83.24 },
         }
     ];
 }
@@ -67,7 +75,7 @@ export default async function DashboardPage() {
   const sensors = await getSensorReadings();
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col h-screen bg-background text-foreground">
       <header className="p-4 border-b flex-shrink-0 bg-card">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
