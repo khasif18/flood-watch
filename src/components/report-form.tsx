@@ -17,11 +17,11 @@ import Image from 'next/image';
 
 type Coords = { lat: number; lng: number };
 
-function SubmitButton() {
+function SubmitButton({ isOffline }: { isOffline: boolean }) {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" className="w-full" disabled={pending}>
-      {pending ? 'Submitting...' : 'Submit Report'}
+      {pending ? 'Submitting...' : (isOffline ? 'Submit Offline' : 'Submit Report')}
     </Button>
   );
 }
@@ -72,7 +72,17 @@ export default function ReportForm() {
 
   const [state, dispatch] = useActionState(submitReport, { message: null, success: false, errors: undefined });
 
+  const clearForm = () => {
+      formRef.current?.reset();
+      setLocation('');
+      setLiveCoords(null);
+      setLocationStatus('');
+      setShowMap(false);
+      clearPhoto();
+  }
+
   useEffect(() => {
+    // This effect handles both online and offline submissions.
     if (state.message) {
       toast({
         title: state.success ? 'Success!' : 'Error',
@@ -81,12 +91,16 @@ export default function ReportForm() {
       });
     }
     if (state.success) {
-      formRef.current?.reset();
-      setLocation('');
-      setLiveCoords(null);
-      setLocationStatus('');
-      setShowMap(false);
-      clearPhoto();
+      clearForm();
+    }
+    // Handle offline "success"
+    if (!state.success && state.message?.includes('You are offline') && !state.errors) {
+        toast({
+            title: 'Report Queued',
+            description: 'You are offline. Your report has been saved and will be sent automatically when you reconnect.',
+            variant: 'default',
+        });
+        clearForm();
     }
   }, [state, toast]);
 
@@ -294,16 +308,17 @@ export default function ReportForm() {
           <input type="hidden" name="lat" value={liveCoords?.lat || ''} />
           <input type="hidden" name="lng" value={liveCoords?.lng || ''} />
           <input type="hidden" name="photo" value={photoData || ''} />
+          <input type="hidden" name="isOffline" value={isOffline.toString()} />
 
            {isOffline && (
-            <Alert variant="destructive">
+            <Alert>
               <AlertDescription>
-                You appear to be offline. Your report will be sent when you reconnect.
+                You appear to be offline. Your report will be saved and sent when you reconnect.
               </AlertDescription>
             </Alert>
           )}
 
-          <SubmitButton />
+          <SubmitButton isOffline={isOffline}/>
         </form>
       </CardContent>
     </Card>

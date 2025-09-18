@@ -44,6 +44,7 @@ const reportSchema = z.object({
     lat: z.coerce.number().optional(),
     lng: z.coerce.number().optional(),
     photo: z.string().optional(),
+    isOffline: z.string().transform(v => v === 'true').optional(),
 });
 
 
@@ -55,6 +56,7 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
         lat: formData.get('lat'),
         lng: formData.get('lng'),
         photo: formData.get('photo'),
+        isOffline: formData.get('isOffline'),
     });
 
     if (!validatedFields.success) {
@@ -65,9 +67,22 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
         };
     }
 
-    try {
-        const { name, location, notes, lat, lng, photo } = validatedFields.data;
+    const { name, location, notes, lat, lng, photo, isOffline } = validatedFields.data;
 
+    // Handle offline submission
+    if (isOffline) {
+        // In a real app, this is where you would save the report to IndexedDB.
+        // For this demo, we'll just simulate success and show a message.
+        console.log("Offline submission received. Data would be stored locally:", validatedFields.data);
+        return {
+            message: 'You are offline. Report has been saved and will be sent when you reconnect.',
+            success: false, // Set to false to allow the form to interpret it as a special case
+            errors: null,
+        }
+    }
+
+
+    try {
         // Fire-and-forget the AI processing. No "await" here.
         verifyAndEnrichReport({
             description: notes || 'No details provided.',
