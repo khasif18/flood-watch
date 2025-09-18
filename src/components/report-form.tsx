@@ -50,6 +50,7 @@ export default function ReportForm() {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
+    // Initial check
     if (typeof navigator.onLine === 'boolean') {
       setIsOffline(!navigator.onLine);
     }
