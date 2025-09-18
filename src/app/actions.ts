@@ -2,6 +2,7 @@
 
 import { summarizeFloodReport } from '@/ai/flows/summarize-flood-reports';
 import { verifyAndEnrichReport } from '@/ai/flows/verify-and-enrich-report';
+import { generateAudioSummary } from '@/ai/flows/generate-audio-summary';
 import { z } from 'zod';
 import { collection, addDoc, serverTimestamp, getDocs, query, where, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -140,4 +141,32 @@ export async function findNearbyAlerts(lat: number, lng: number, radiusInMeters:
     });
 
     return nearbyAlerts;
+}
+
+const audioSummarySchema = z.object({
+  location: z.string(),
+  severity: z.string(),
+  verificationReason: z.string(),
+  report: z.string(),
+});
+
+export async function getAudioSummary(input: {
+  location: string,
+  severity: string,
+  verificationReason: string,
+  report: string
+}): Promise<{ audioDataUri: string | null; message: string | null; }> {
+  const validatedFields = audioSummarySchema.safeParse(input);
+
+  if (!validatedFields.success) {
+    return { audioDataUri: null, message: 'Invalid data for audio summary.' };
+  }
+
+  try {
+    const { audioDataUri } = await generateAudioSummary(validatedFields.data);
+    return { audioDataUri, message: null };
+  } catch (error) {
+    console.error('AI Audio Summary Error:', error);
+    return { audioDataUri: null, message: 'Failed to generate audio summary.' };
+  }
 }

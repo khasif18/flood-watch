@@ -1,13 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { getSummary } from '@/app/actions';
+import { getSummary, getAudioSummary } from '@/app/actions';
 import type { FloodAlert, Severity } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Clock, Zap, Bot, CheckCircle, XCircle, AlertTriangle, Camera } from 'lucide-react';
+import { ArrowLeft, Clock, Zap, Bot, CheckCircle, XCircle, AlertTriangle, Camera, Volume2, Loader } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { Separator } from './ui/separator';
 import { cn } from '@/lib/utils';
@@ -60,6 +61,32 @@ export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
   const initialState = { message: null, summary: null };
   const [state, dispatch] = useActionState(getSummary, initialState);
   
+  const [audioState, setAudioState] = useState<{
+    isLoading: boolean;
+    error: string | null;
+    audioDataUri: string | null;
+  }>({ isLoading: false, error: null, audioDataUri: null });
+
+
+  const handlePlayBriefing = async () => {
+    setAudioState({ isLoading: true, error: null, audioDataUri: null });
+    const result = await getAudioSummary({
+        location: alert.location,
+        severity: alert.severity,
+        verificationReason: alert.verificationReason || 'Not available',
+        report: alert.report || 'No description provided',
+    });
+
+    if (result.audioDataUri) {
+        setAudioState({ isLoading: false, error: null, audioDataUri: result.audioDataUri });
+        const audio = new Audio(result.audioDataUri);
+        audio.play();
+    } else {
+        setAudioState({ isLoading: false, error: result.message, audioDataUri: null });
+    }
+  };
+
+
   const verification = verificationStatusConfig[alert.verified as keyof typeof verificationStatusConfig] || verificationStatusConfig.default;
 
   return (
@@ -88,6 +115,25 @@ export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
+             <Button
+                onClick={handlePlayBriefing}
+                disabled={audioState.isLoading}
+                className="w-full"
+                variant="outline"
+              >
+                {audioState.isLoading ? (
+                  <Loader className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Volume2 className="mr-2 h-4 w-4" />
+                )}
+                {audioState.isLoading ? 'Generating Briefing...' : 'Play Audio Briefing'}
+            </Button>
+            {audioState.error && (
+              <p className="mt-2 text-sm text-destructive text-center">{audioState.error}</p>
+            )}
+
+            <Separator />
+            
             <div>
                 <h3 className="font-semibold mb-2 text-foreground">AI Verification Analysis</h3>
                 <p className="text-sm text-muted-foreground italic">"{alert.verificationReason || 'AI analysis pending.'}"</p>
@@ -112,10 +158,10 @@ export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Bot />
-              AI Summary
+              AI Text Summary
             </CardTitle>
             <CardDescription>
-              Use generative AI to get a quick summary of the full report.
+              Use generative AI to get a quick text summary of the full report.
             </CardDescription>
           </CardHeader>
           <CardContent>
