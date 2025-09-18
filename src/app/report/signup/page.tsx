@@ -25,8 +25,8 @@ export default function CitizenSignUpPage() {
               <Input id="name" placeholder="John Doe" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="m@example.com" required />
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input id="phone" type="tel" placeholder="+91 98765 43210" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
