@@ -2,7 +2,9 @@
 
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { useRef, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { useEffect } from 'react';
+
 
 // Fix for default marker icon issue with bundlers like Webpack
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -18,51 +20,31 @@ interface ReportFormMapProps {
   coords: { lat: number; lng: number };
 }
 
+// A component to automatically update the map's view when coords change.
+function MapUpdater({ coords }: ReportFormMapProps) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView([coords.lat, coords.lng], 15);
+  }, [coords, map]);
+  return null;
+}
+
 export default function ReportFormMap({ coords }: ReportFormMapProps) {
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-  const markerRef = useRef<L.Marker | null>(null);
-
-  useEffect(() => {
-    // Initialize the map only if the container exists and a map instance isn't already there.
-    if (mapContainerRef.current && !mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current).setView([coords.lat, coords.lng], 15);
-      mapInstanceRef.current = map;
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(map);
-
-      const marker = L.marker([coords.lat, coords.lng]).addTo(map)
-        .bindPopup('Your reported location')
-        .openPopup();
-      markerRef.current = marker;
-      
-      map.invalidateSize();
-    }
-
-    // This is the cleanup function. It runs when the component unmounts.
-    return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-    };
-  }, []); // Empty dependency array ensures this runs only once on mount and cleans up on unmount.
-
-  // This effect handles updates to the coordinates after the map is initialized.
-  useEffect(() => {
-    if (mapInstanceRef.current && markerRef.current) {
-      const newLatLng = L.latLng(coords.lat, coords.lng);
-      mapInstanceRef.current.setView(newLatLng, 15);
-      markerRef.current.setLatLng(newLatLng);
-    }
-  }, [coords]);
-
   return (
-    <div 
-        ref={mapContainerRef} 
-        style={{ height: '100%', width: '100%' }} 
-    />
+    <MapContainer
+        center={[coords.lat, coords.lng]}
+        zoom={15}
+        style={{ height: '100%', width: '100%' }}
+        scrollWheelZoom={true}
+    >
+        <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <Marker position={[coords.lat, coords.lng]}>
+            <Popup>Your reported location</Popup>
+        </Marker>
+        <MapUpdater coords={coords} />
+    </MapContainer>
   );
 }
