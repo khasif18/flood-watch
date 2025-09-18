@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { MapPin, Camera, X, RefreshCw, Video, VideoOff } from 'lucide-react';
+import { MapPin, Camera, X, RefreshCw, Video, VideoOff, Edit } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { submitReport } from '@/app/actions';
 import { Alert, AlertTitle, AlertDescription } from './ui/alert';
@@ -20,19 +20,20 @@ type Coords = { lat: number; lng: number };
 function SubmitButton({ isOffline }: { isOffline: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" className="w-full" disabled={pending}>
-      {pending ? 'Submitting...' : (isOffline ? 'Submit Offline' : 'Submit Report')}
+    <Button type="submit" className="w-full" disabled={pending || isOffline}>
+      {pending ? 'Submitting...' : 'Submit Report'}
     </Button>
   );
 }
 
 export default function ReportForm() {
   const [location, setLocation] = useState('');
-  const [liveCoords, setLiveCoords] = useState<Coords | null>(null);
+  const [coords, setCoords] = useState<Coords>({ lat: 17.6868, lng: 83.2185 }); // Default to Vizag
   const [locationStatus, setLocationStatus] = useState('');
   const [showMap, setShowMap] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoData, setPhotoData] = useState<string | null>(null);
+  const [isManualMapSelection, setIsManualMapSelection] = useState(false);
   
   const formRef = useRef<HTMLFormElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -70,18 +71,22 @@ export default function ReportForm() {
     })
   );
 
-  const [state, dispatch] = useActionState(submitReport, { message: null, success: false, errors: undefined });
+  const initialState = { message: null, success: false, errors: undefined };
+  const [state, dispatch] = useActionState(submitReport, initialState);
+
 
   const clearForm = () => {
       formRef.current?.reset();
       setLocation('');
-      setLiveCoords(null);
+      setCoords({ lat: 17.6868, lng: 83.2185 });
       setLocationStatus('');
       setShowMap(false);
       clearPhoto();
+      setIsManualMapSelection(false);
   }
 
   useEffect(() => {
+    if (!state) return;
     // This effect handles both online and offline submissions.
     if (state.message) {
       toast({
@@ -92,15 +97,6 @@ export default function ReportForm() {
     }
     if (state.success) {
       clearForm();
-    }
-    // Handle offline "success"
-    if (!state.success && state.message?.includes('You are offline') && !state.errors) {
-        toast({
-            title: 'Report Queued',
-            description: 'You are offline. Your report has been saved and will be sent automatically when you reconnect.',
-            variant: 'default',
-        });
-        clearForm();
     }
   }, [state, toast]);
 
@@ -114,11 +110,12 @@ export default function ReportForm() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        const coords = { lat: latitude, lng: longitude };
-        setLiveCoords(coords);
+        const newCoords = { lat: latitude, lng: longitude };
+        setCoords(newCoords);
         setLocation(`Live Location (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`);
-        setLocationStatus(`Location captured: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+        setLocationStatus(`Location captured.`);
         setShowMap(true);
+        setIsManualMapSelection(false);
       },
       (error) => {
         setLocationStatus(`Error: ${error.message}`);
@@ -126,11 +123,25 @@ export default function ReportForm() {
     );
   };
 
+  const handleManualSelect = () => {
+      setShowMap(true);
+      setIsManualMapSelection(true);
+      setLocationStatus('Click on the map to set location.');
+      setLocation('Manual Selection');
+  }
+
+  const handleCoordsChange = (newCoords: { lat: number, lng: number }) => {
+      setCoords(newCoords);
+      setLocation(`Manual Location (${newCoords.lat.toFixed(4)}, ${newCoords.lng.toFixed(4)})`);
+      setLocationStatus('Location pinned. You can drag the marker to adjust.');
+  }
+
   const handleCancelLocation = () => {
-    setLiveCoords(null);
+    setCoords({ lat: 17.6868, lng: 83.2185 });
     setLocation('');
     setLocationStatus('');
     setShowMap(false);
+    setIsManualMapSelection(false);
   };
   
   const startCamera = () => {
@@ -171,7 +182,6 @@ export default function ReportForm() {
     getCameraPermission();
 
     return () => {
-        // Cleanup: stop the camera stream when the component unmounts or isCameraLive becomes false
         if (stream) {
             stream.getTracks().forEach(track => track.stop());
         }
@@ -231,25 +241,30 @@ export default function ReportForm() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               required
-              disabled={!!liveCoords}
+              disabled={showMap}
             />
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            {!liveCoords && (
-              <Button type="button" onClick={handleUseLocation}>
-                <MapPin className="mr-2 h-4 w-4" /> Use My Live Location
-              </Button>
+            {!showMap && (
+              <>
+                <Button type="button" onClick={handleUseLocation}>
+                  <MapPin className="mr-2 h-4 w-4" /> Use My Live Location
+                </Button>
+                 <Button type="button" variant="outline" onClick={handleManualSelect}>
+                  <Edit className="mr-2 h-4 w-4" /> Select Location on Map
+                </Button>
+              </>
             )}
-            {liveCoords && (
-                <Button type="button" variant="outline" onClick={handleCancelLocation}>Cancel</Button>
+            {showMap && (
+                <Button type="button" variant="outline" onClick={handleCancelLocation}>Cancel Location</Button>
             )}
             <p className="text-sm text-muted-foreground flex-1 min-w-full sm:min-w-fit">{locationStatus}</p>
           </div>
 
-          {showMap && liveCoords && (
-            <div className="h-48 rounded-lg overflow-hidden border">
-                <MapComponent coords={liveCoords} />
+          {showMap && coords && (
+            <div className="h-64 rounded-lg overflow-hidden border">
+                <MapComponent coords={coords} onCoordsChange={handleCoordsChange} isManualSelection={isManualMapSelection} />
             </div>
           )}
           
@@ -305,8 +320,8 @@ export default function ReportForm() {
           <canvas ref={canvasRef} className="hidden"></canvas>
 
 
-          <input type="hidden" name="lat" value={liveCoords?.lat || ''} />
-          <input type="hidden" name="lng" value={liveCoords?.lng || ''} />
+          <input type="hidden" name="lat" value={coords?.lat || ''} />
+          <input type="hidden" name="lng" value={coords?.lng || ''} />
           <input type="hidden" name="photo" value={photoData || ''} />
           <input type="hidden" name="isOffline" value={isOffline.toString()} />
 
