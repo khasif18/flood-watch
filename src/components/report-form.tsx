@@ -118,27 +118,8 @@ export default function ReportForm() {
     setShowMap(false);
   };
   
-  const startCamera = async () => {
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-        setHasCameraPermission(true);
-        setIsCameraLive(true);
-      } catch (err) {
-        console.error("Error accessing camera: ", err);
-        setHasCameraPermission(false);
-        toast({
-            variant: 'destructive',
-            title: 'Camera Access Denied',
-            description: 'Please enable camera permissions to use this feature.'
-        });
-      }
-    } else {
-        setHasCameraPermission(false);
-    }
+  const startCamera = () => {
+    setIsCameraLive(true);
   };
 
   const stopCamera = () => {
@@ -148,6 +129,39 @@ export default function ReportForm() {
     }
     setIsCameraLive(false);
   }
+
+  useEffect(() => {
+    let stream: MediaStream;
+    const getCameraPermission = async () => {
+        if (!isCameraLive || !videoRef.current) return;
+        
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+            }
+            setHasCameraPermission(true);
+        } catch (err) {
+            console.error("Error accessing camera: ", err);
+            setHasCameraPermission(false);
+            stopCamera();
+            toast({
+                variant: 'destructive',
+                title: 'Camera Access Denied',
+                description: 'Please enable camera permissions in your browser settings.'
+            });
+        }
+    };
+
+    getCameraPermission();
+
+    return () => {
+        // Cleanup: stop the camera stream when the component unmounts or isCameraLive becomes false
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    };
+  }, [isCameraLive, toast]);
 
   const handleCapture = () => {
     if (videoRef.current && canvasRef.current) {
