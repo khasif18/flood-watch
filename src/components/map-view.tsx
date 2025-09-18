@@ -101,11 +101,11 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
   return (
     <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
       <MapContainer
+        ref={mapRef}
         center={center}
         zoom={zoom}
         style={{ height: '100%', width: '100%' }}
         scrollWheelZoom={true}
-        whenCreated={(map) => { mapRef.current = map; }}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
