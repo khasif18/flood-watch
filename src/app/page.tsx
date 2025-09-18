@@ -35,7 +35,7 @@ export default function SignInPage() {
           </CardHeader>
           <CardContent>
             <Button asChild className="w-full">
-              <Link href="/dashboard">Sign In to Dashboard</Link>
+              <Link href="/dashboard/login">Sign In to Dashboard</Link>
             </Button>
           </CardContent>
         </Card>
@@ -50,7 +50,7 @@ export default function SignInPage() {
           </CardHeader>
           <CardContent>
             <Button asChild className="w-full" variant="outline">
-              <Link href="/report">Sign In to Report</Link>
+              <Link href="/report/login">Sign In to Report</Link>
             </Button>
           </CardContent>
         </Card>

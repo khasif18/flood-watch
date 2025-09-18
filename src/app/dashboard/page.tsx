@@ -88,7 +88,7 @@ export default async function DashboardPage() {
           </div>
           <nav>
             <Button asChild variant="outline">
-              <Link href="/"><LogOut className="mr-2"/> Sign Out</Link>
+              <Link href="/dashboard/login"><LogOut className="mr-2"/> Sign Out</Link>
             </Button>
           </nav>
         </div>
