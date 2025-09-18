@@ -50,7 +50,7 @@ export default function SignInPage() {
           </CardHeader>
           <CardContent>
             <Button asChild className="w-full" variant="outline">
-              <Link href="/report/login">Sign In to Report</Link>
+              <Link href="/report/login">Report a Flood</Link>
             </Button>
           </CardContent>
         </Card>
