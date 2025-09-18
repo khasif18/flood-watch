@@ -254,7 +254,7 @@ export default function ReportForm() {
               {photoPreview ? (
                 <>
                   <div className="relative aspect-video w-full rounded-md overflow-hidden border">
-                    <Image src={photoPreview} alt="Flood preview" layout="fill" objectFit="cover" />
+                    <Image src={photoPreview} alt="Flood preview" fill style={{ objectFit: 'cover' }} />
                   </div>
                   <Button type="button" variant="outline" onClick={clearPhoto} className="w-full">
                     <X className="mr-2 h-4 w-4" /> Clear Photo
