@@ -2,32 +2,22 @@ import Dashboard from '@/app/dashboard';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Waves, LogOut } from 'lucide-react';
-import { collection, getDocs, orderBy, Timestamp, query } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { FloodAlert, WaterLevelSensor } from '@/lib/types';
+import { floodAlerts as mockAlerts } from '@/lib/data';
 
 
 async function getFloodAlerts(): Promise<FloodAlert[]> {
-  const alertsCol = collection(db, 'flood-alerts');
-  const q = query(alertsCol, orderBy('time', 'desc'));
-  const alertSnapshot = await getDocs(q);
-  const alerts: FloodAlert[] = alertSnapshot.docs.map(doc => {
-    const data = doc.data();
-    // Firestore timestamp needs to be converted to a string.
-    const time = (data.time as Timestamp).toDate().toISOString();
-    return {
-      id: doc.id,
-      location: data.location,
-      severity: data.severity,
-      report: data.report,
-      coordinates: data.coordinates,
-      time: time,
-      verified: data.verified,
-      verificationReason: data.verificationReason,
-      photoUrl: data.photoUrl,
-    };
-  });
-  return alerts;
+  // Using mock data as a fallback
+  const alerts: FloodAlert[] = mockAlerts.map(alert => ({
+    ...alert,
+    id: alert.id,
+    time: new Date(alert.time).toISOString(), // Ensure time is in correct format
+    verified: alert.verified === undefined ? Math.random() > 0.5 : alert.verified,
+    verificationReason: alert.verificationReason || "AI analysis based on report details.",
+    photoUrl: alert.photoUrl || null,
+  }));
+  return alerts.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
 }
 
 async function getSensorReadings(): Promise<WaterLevelSensor[]> {

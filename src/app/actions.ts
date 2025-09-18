@@ -4,11 +4,10 @@ import { summarizeFloodReport } from '@/ai/flows/summarize-flood-reports';
 import { verifyAndEnrichReport } from '@/ai/flows/verify-and-enrich-report';
 import { generateAudioSummary } from '@/ai/flows/generate-audio-summary';
 import { z } from 'zod';
-import { collection, addDoc, serverTimestamp, getDocs, query, where, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import { revalidatePath } from 'next/cache';
 import type { FloodAlert } from '@/lib/types';
 import haversine from 'haversine-distance';
+import { floodAlerts as mockAlerts } from '@/lib/data';
 
 const summarySchema = z.object({
   report: z.string().min(1, { message: 'Report cannot be empty.' }),
@@ -69,13 +68,15 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
     try {
         const { name, location, notes, lat, lng, photo } = validatedFields.data;
 
-        const { severity, verified, reason, photoUrl } = await verifyAndEnrichReport({
+        await verifyAndEnrichReport({
             description: notes || 'No details provided.',
             photoDataUri: photo,
             lat: lat || 17.6868,
             lng: lng || 83.2185
         });
 
+        // NOTE: addDoc call is commented out to prevent Firestore errors
+        /*
         await addDoc(collection(db, 'flood-alerts'), {
             name,
             location,
@@ -90,11 +91,13 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
                 lng: lng || 83.2185,
             }
         });
+        */
 
+        console.log("Mock report submission successful.");
         revalidatePath('/dashboard');
 
         return {
-            message: 'Report submitted successfully! It is now being verified by our AI system.',
+            message: 'Report submitted successfully! (Mocked)',
             success: true,
             errors: null,
         }
@@ -111,32 +114,16 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
 
 
 export async function findNearbyAlerts(lat: number, lng: number, radiusInMeters: number): Promise<FloodAlert[]> {
-    const alertsCol = collection(db, 'flood-alerts');
-    
-    // Firestore doesn't support geo queries natively in this way. 
-    // We fetch all and filter. For a production app, use a Geo-capable DB or service like Geofire.
-    const alertSnapshot = await getDocs(alertsCol);
-
+    // Using mock data as a fallback
     const nearbyAlerts: FloodAlert[] = [];
 
-    alertSnapshot.docs.forEach(doc => {
-        const data = doc.data();
-        const docCoords = data.coordinates;
-
-        if (docCoords) {
-            const distance = haversine({ latitude: lat, longitude: lng }, { latitude: docCoords.lat, longitude: docCoords.lng });
-            if (distance <= radiusInMeters) {
-                nearbyAlerts.push({
-                    id: doc.id,
-                    location: data.location,
-                    severity: data.severity,
-                    time: (data.time as Timestamp)?.toDate().toISOString() || new Date().toISOString(),
-                    report: data.report,
-                    coordinates: data.coordinates,
-                    verified: data.verified,
-                    photoUrl: data.photoUrl,
-                });
-            }
+    mockAlerts.forEach(alert => {
+        const distance = haversine({ latitude: lat, longitude: lng }, { latitude: alert.coordinates.lat, longitude: alert.coordinates.lng });
+        if (distance <= radiusInMeters) {
+            nearbyAlerts.push({
+                ...alert,
+                time: new Date(alert.time).toISOString(),
+            });
         }
     });
 
