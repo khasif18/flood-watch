@@ -7,8 +7,16 @@ import Link from 'next/link';
 
 export default function RescueTeamLoginPage() {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background">
-      <Card className="mx-auto max-w-sm w-full">
+    <div className="flex items-center justify-center min-h-screen bg-background p-4">
+      <div className="animated-background">
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+      </div>
+      <Card className="mx-auto max-w-sm w-full bg-card/80 backdrop-blur-sm">
         <CardHeader className="space-y-1 text-center">
           <div className="inline-flex items-center gap-3 mb-4 justify-center">
               <div className="p-3 bg-primary rounded-lg">

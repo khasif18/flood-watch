@@ -11,8 +11,16 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <main className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
-      <div className="text-center mb-12">
+    <main className="flex flex-col items-center justify-center min-h-screen bg-background p-4 overflow-hidden">
+      <div className="animated-background">
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+        <div className="line"></div>
+      </div>
+      <div className="text-center mb-12 z-10">
         <div className="inline-flex items-center gap-3 mb-4">
             <div className="p-3 bg-primary rounded-lg">
                 <Waves className="w-8 h-8 text-primary-foreground" />
@@ -24,8 +32,8 @@ export default function SignInPage() {
         <p className="text-lg text-muted-foreground">Your partner in flood monitoring and response in Visakhapatnam.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto w-full">
-        <Card className="hover:shadow-lg transition-shadow">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto w-full z-10">
+        <Card className="hover:shadow-2xl transition-shadow duration-300 float bg-card/80 backdrop-blur-sm">
           <CardHeader className="items-center text-center">
             <div className="p-3 rounded-full bg-secondary mb-2">
                 <Siren className="w-8 h-8 text-secondary-foreground" />
@@ -35,12 +43,12 @@ export default function SignInPage() {
           </CardHeader>
           <CardContent>
             <Button asChild className="w-full">
-              <Link href="/dashboard">Sign In to Dashboard</Link>
+              <Link href="/dashboard/login">Sign In to Dashboard</Link>
             </Button>
           </CardContent>
         </Card>
 
-        <Card className="hover:shadow-lg transition-shadow">
+        <Card className="hover:shadow-2xl transition-shadow duration-300 float bg-card/80 backdrop-blur-sm" style={{animationDelay: '3s'}}>
           <CardHeader className="items-center text-center">
              <div className="p-3 rounded-full bg-secondary mb-2">
                 <Megaphone className="w-8 h-8 text-secondary-foreground" />
@@ -55,7 +63,7 @@ export default function SignInPage() {
           </CardContent>
         </Card>
       </div>
-       <footer className="absolute bottom-4 text-center p-4 w-full text-xs text-muted-foreground">
+       <footer className="absolute bottom-4 text-center p-4 w-full text-xs text-muted-foreground z-10">
         Emergency Contacts: Visakhapatnam Flood Relief Hotline: 1800-123-4567 | Police: 100 | Ambulance: 108
       </footer>
     </main>
