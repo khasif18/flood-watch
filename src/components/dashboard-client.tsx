@@ -34,7 +34,6 @@ export default function DashboardClient({ initialAlerts, sensors, weather }: Das
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
   const [route, setRoute] = useState<{ start: [number, number], end: [number, number] } | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
 
   const filteredAlerts = useMemo(() => {
@@ -52,9 +51,6 @@ export default function DashboardClient({ initialAlerts, sensors, weather }: Das
   const handleSelectAlert = (id: string | null) => {
     setSelectedAlertId(id);
     setRoute(null); // Clear route when selecting a new alert
-    if (id && audioRef.current) {
-        audioRef.current.play().catch(error => console.error("Audio play failed:", error));
-    }
   };
 
   const handleGetDirections = () => {
@@ -123,7 +119,6 @@ export default function DashboardClient({ initialAlerts, sensors, weather }: Das
         <ResizablePanel defaultSize={20} minSize={15} maxSize={30}>
             <WeatherForecast weather={weather} />
         </ResizablePanel>
-       <audio ref={audioRef} src="/beep.mp3" preload="auto"></audio>
     </ResizablePanelGroup>
   );
 }
