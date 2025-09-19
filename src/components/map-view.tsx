@@ -106,7 +106,12 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
     setIsClient(true);
   }, []);
 
-  const displayMap = (
+  if (!isClient) {
+    return <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>;
+  }
+
+  return (
+    <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
       <MapContainer
         center={center}
         zoom={zoom}
@@ -165,11 +170,6 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
             )
         })}
       </MapContainer>
-  );
-
-  return (
-    <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
-      {isClient ? displayMap : <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>}
     </div>
   );
 }
