@@ -18,7 +18,7 @@ interface MapViewProps {
 }
 
 // A component to handle updating the map view imperatively.
-// This is kept in case we need smooth transitions in the future, but for now the key prop on MapContainer handles updates.
+// This is the key to preventing the "Map container is already initialized" error.
 function MapUpdater({ center, zoom }: { center: [number, number], zoom: number }) {
   const map = useMap();
   useEffect(() => {
@@ -111,7 +111,6 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
     <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
       {isClient ? (
         <MapContainer
-          key={`${center[0]}-${center[1]}`}
           center={center}
           zoom={zoom}
           style={{ height: '100%', width: '100%' }}
