@@ -63,7 +63,7 @@ const prompt = ai.definePrompt({
   name: 'verifyAndEnrichReportPrompt',
   input: {schema: z.object({
     description: z.string(),
-    photo: z.boolean(),
+    photoDataUri: z.string().optional(),
     nearbyReports: z.array(z.any())
   })},
   output: {schema: z.object({
@@ -90,12 +90,13 @@ You must use all available information to make a robust assessment.
 
 **Input Data:**
 1.  **User's Description:** "{{{description}}}"
-2.  **Photo Provided:** {{{photo}}}
-{{#if photo}}
-3.  **Photo Content:**
-    {{media url="photoDataUri"}}
+{{#if photoDataUri}}
+2.  **Photo Content:**
+    {{media url=photoDataUri}}
+{{else}}
+2.  **Photo Provided:** No
 {{/if}}
-4.  **Nearby Reports:**
+3.  **Nearby Reports:**
     {{#if nearbyReports}}
         {{#each nearbyReports}}
         - Location: {{this.location}}, Severity: {{this.severity}}, Report: "{{this.report}}"
@@ -136,8 +137,6 @@ const verifyAndEnrichReportFlow = ai.defineFlow(
     // 3. Call the AI prompt with all the context
     const { output } = await prompt({
         description: input.description,
-        photo: !!input.photoDataUri,
-        // @ts-ignore
         photoDataUri: input.photoDataUri,
         nearbyReports,
     });

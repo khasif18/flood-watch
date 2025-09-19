@@ -104,6 +104,7 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
         console.log("Report submitted with ID: ", docRef.id);
 
         // Fire-and-forget the AI processing.
+        // We don't await this, so the UI can respond immediately.
         verifyAndEnrichReport({
             docId: docRef.id,
             description: notes || 'No details provided.',
@@ -137,7 +138,7 @@ export async function findNearbyAlerts(lat: number, lng: number, radiusInMeters:
     
     alertsSnapshot.forEach(doc => {
         const alert = doc.data() as Omit<FloodAlert, 'id' | 'time'> & { time: any };
-        if (alert.coordinates) {
+        if (alert.coordinates && alert.time) { // Ensure coordinates and time exist
              const distance = haversine({ latitude: lat, longitude: lng }, { latitude: alert.coordinates.lat, longitude: alert.coordinates.lng });
             if (distance <= radiusInMeters) {
                 alerts.push({
