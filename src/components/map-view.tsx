@@ -32,7 +32,7 @@ function MapUpdater({ center, zoom }: { center: [number, number], zoom: number }
 
 const getReportIcon = (severity: Severity, isSelected: boolean) => {
   const severityColors: Record<Severity, string> = {
-    Low: '#3b82f6', // blue-500
+    Low: 'hsl(var(--primary))',
     Medium: '#facc15', // yellow-400
     High: 'hsl(var(--accent))',
     Critical: 'hsl(var(--destructive))',
@@ -88,7 +88,7 @@ const getSensorIcon = (status: WaterLevelSensor['status']) => {
 
 const getCircleOptions = (severity: Severity) => {
     const options: Record<Severity, { radius: number; color: string }> = {
-        Low: { radius: 100, color: '#3b82f6' },
+        Low: { radius: 100, color: 'hsl(var(--primary))' },
         Medium: { radius: 200, color: '#facc15' },
         High: { radius: 350, color: 'hsl(var(--accent))' },
         Critical: { radius: 500, color: 'hsl(var(--destructive))' },
