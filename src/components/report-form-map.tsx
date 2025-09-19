@@ -26,7 +26,10 @@ interface ReportFormMapProps {
 function MapUpdater({ coords }: { coords: { lat: number, lng: number }}) {
   const map = useMap();
   useEffect(() => {
-    map.setView([coords.lat, coords.lng], 15);
+    map.setView([coords.lat, coords.lng], 15, {
+        animate: true,
+        duration: 0.5,
+    });
   }, [coords, map]);
   return null;
 }
