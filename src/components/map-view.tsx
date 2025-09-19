@@ -3,7 +3,7 @@
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
 import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import L from 'leaflet';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Waves } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -100,15 +100,18 @@ const getCircleOptions = (severity: Severity) => {
 }
 
 export default function MapView({ alerts, sensors, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
-  const [map, setMap] = useState<L.Map | null>(null);
+  const [isClient, setIsClient] = useState(false);
   
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
   const displayMap = (
       <MapContainer
         center={center}
         zoom={zoom}
         style={{ height: '100%', width: '100%' }}
         scrollWheelZoom={true}
-        whenCreated={setMap}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -166,7 +169,7 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
 
   return (
     <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
-      {displayMap}
+      {isClient ? displayMap : <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>}
     </div>
   );
 }
