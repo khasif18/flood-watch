@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Waves, LogOut } from 'lucide-react';
 import type { FloodAlert, WaterLevelSensor, WeatherData } from '@/lib/types';
 import { format, addDays } from 'date-fns';
+import { floodAlerts } from '@/lib/data';
 
 
 async function getSensorReadings(): Promise<WaterLevelSensor[]> {
@@ -68,7 +69,7 @@ async function getWeatherForecast(): Promise<WeatherData> {
 
 
 export default async function DashboardPage() {
-  // Initial alerts are now fetched on the client side for real-time updates
+  const alerts = floodAlerts;
   const sensors = await getSensorReadings();
   const weather = await getWeatherForecast();
 
@@ -92,7 +93,7 @@ export default async function DashboardPage() {
         </div>
       </header>
       <div className="flex-grow overflow-hidden">
-        <Dashboard sensors={sensors} weather={weather} />
+        <Dashboard alerts={alerts} sensors={sensors} weather={weather} />
       </div>
     </div>
   );
