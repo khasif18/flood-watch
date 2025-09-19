@@ -1,11 +1,20 @@
-'use client';
+"use client";
 
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
-import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import L from 'leaflet';
-import { useEffect, useState } from 'react';
+import 'leaflet/dist/leaflet.css';
+import { useEffect, useRef, useMemo } from 'react';
+import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import { Waves } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
+
+// Fix for default marker icon issue with bundlers
+// @ts-ignore
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
 
 
 interface MapViewProps {
@@ -16,19 +25,6 @@ interface MapViewProps {
   center: [number, number];
   zoom: number;
 }
-
-// A component to handle updating the map view imperatively.
-// This is the key to preventing the "Map container is already initialized" error.
-function MapUpdater({ center, zoom }: { center: [number, number], zoom: number }) {
-  const map = useMap();
-  useEffect(() => {
-    map.flyTo(center, zoom, {
-      duration: 0.5
-    });
-  }, [center, zoom, map]);
-  return null;
-}
-
 
 const getReportIcon = (severity: Severity, isSelected: boolean) => {
   const severityColors: Record<Severity, string> = {
@@ -101,75 +97,88 @@ const getCircleOptions = (severity: Severity) => {
 }
 
 export default function MapView({ alerts, sensors, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
-  const [isClient, setIsClient] = useState(false);
-  
+  const mapRef = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.LayerGroup>(L.layerGroup());
+
+  // Initialize map
   useEffect(() => {
-    setIsClient(true);
+    if (mapRef.current) return; // Initialize map only once
+
+    mapRef.current = L.map('main-map-container', {
+      center: center,
+      zoom: zoom,
+      scrollWheelZoom: true,
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(mapRef.current);
+    
+    markersRef.current.addTo(mapRef.current);
+
+    // Cleanup on unmount
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
   }, []);
 
-  return (
-    <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
-      {isClient ? (
-        <MapContainer
-          center={center}
-          zoom={zoom}
-          style={{ height: '100%', width: '100%' }}
-          scrollWheelZoom={true}
-        >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <MapUpdater center={center} zoom={zoom} />
-          {alerts.map(alert => {
-            const isSelected = selectedAlertId === alert.id;
-            const icon = getReportIcon(alert.severity, isSelected);
-            const circleOptions = getCircleOptions(alert.severity);
+  // Update view when center or zoom changes
+  useEffect(() => {
+    if (mapRef.current) {
+      mapRef.current.flyTo(center, zoom, { duration: 0.5 });
+    }
+  }, [center, zoom]);
 
-            return (
-              <Marker
-                key={alert.id}
-                position={[alert.coordinates.lat, alert.coordinates.lng]}
-                icon={icon}
-                eventHandlers={{
-                  click: () => onSelectAlert(alert.id),
-                }}
-                zIndexOffset={isSelected ? 1000 : 0}
-              >
-                <Popup>
-                  <div className="font-bold">{alert.location}</div>
-                  <div className="capitalize">Severity: {alert.severity}</div>
-                </Popup>
-                <Circle 
-                  center={[alert.coordinates.lat, alert.coordinates.lng]} 
-                  radius={circleOptions.radius}
-                  pathOptions={circleOptions}
-                />
-              </Marker>
-            )
-          })}
 
-          {sensors.map(sensor => {
-              const icon = getSensorIcon(sensor.status);
-              return (
-                  <Marker
-                      key={sensor.id}
-                      position={[sensor.coordinates.lat, sensor.coordinates.lng]}
-                      icon={icon}
-                      zIndexOffset={400}
-                  >
-                      <Popup>
-                          <div className="font-bold">{sensor.location}</div>
-                          <div>Status: <span className="font-semibold">{sensor.status}</span></div>
-                          <div>Water Level: <span className="font-semibold">{sensor.waterLevel} ft</span></div>
-                          <div className="text-xs text-muted-foreground pt-1">Last reading: {new Date(sensor.lastReading).toLocaleTimeString()}</div>
-                      </Popup>
-                  </Marker>
-              )
-          })}
-        </MapContainer>
-      ) : <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
-      }
-    </div>
-  );
+  // Update markers when alerts, sensors or selectedAlertId change
+  useEffect(() => {
+    if (!mapRef.current) return;
+
+    markersRef.current.clearLayers();
+
+    // Add alert markers
+    alerts.forEach(alert => {
+      const isSelected = selectedAlertId === alert.id;
+      const icon = getReportIcon(alert.severity, isSelected);
+      const circleOptions = getCircleOptions(alert.severity);
+
+      const marker = L.marker([alert.coordinates.lat, alert.coordinates.lng], {
+        icon,
+        zIndexOffset: isSelected ? 1000 : 0
+      })
+      .on('click', () => onSelectAlert(alert.id))
+      .bindPopup(`<div class="font-bold">${alert.location}</div><div class="capitalize">Severity: ${alert.severity}</div>`);
+      
+      const circle = L.circle([alert.coordinates.lat, alert.coordinates.lng], {
+        ...circleOptions,
+        radius: circleOptions.radius
+      });
+
+      markersRef.current.addLayer(marker);
+      markersRef.current.addLayer(circle);
+    });
+
+    // Add sensor markers
+    sensors.forEach(sensor => {
+      const icon = getSensorIcon(sensor.status);
+      const marker = L.marker([sensor.coordinates.lat, sensor.coordinates.lng], {
+        icon,
+        zIndexOffset: 400
+      })
+      .bindPopup(
+        `<div class="font-bold">${sensor.location}</div>
+         <div>Status: <span class="font-semibold">${sensor.status}</span></div>
+         <div>Water Level: <span class="font-semibold">${sensor.waterLevel} ft</span></div>
+         <div class="text-xs text-muted-foreground pt-1">Last reading: ${new Date(sensor.lastReading).toLocaleTimeString()}</div>`
+      );
+       markersRef.current.addLayer(marker);
+    });
+
+  }, [alerts, sensors, selectedAlertId, onSelectAlert]);
+
+
+  return <div id="main-map-container" className="w-full h-full bg-muted" style={{ zIndex: 0 }}></div>;
 }
