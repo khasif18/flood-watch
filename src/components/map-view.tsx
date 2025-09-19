@@ -1,20 +1,21 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import 'leaflet-routing-machine/dist/leaflet-routing-machine.css';
-import 'leaflet-routing-machine';
-import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { Waves } from 'lucide-react';
+import { useEffect, useRef } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import "leaflet-routing-machine/dist/leaflet-routing-machine.css";
+import "leaflet-routing-machine";
+import type { FloodAlert, Severity, WaterLevelSensor } from "@/lib/types";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Waves } from "lucide-react";
 
 // @ts-ignore
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconRetinaUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
 interface MapViewProps {
@@ -27,13 +28,13 @@ interface MapViewProps {
 
 const getReportIcon = (severity: Severity, isSelected: boolean) => {
   const severityColors: Record<Severity, string> = {
-    Low: 'hsl(var(--primary))',
-    Medium: '#facc15', // yellow-400
-    High: 'hsl(var(--accent))',
-    Critical: 'hsl(var(--destructive))',
+    Low: "hsl(var(--primary))",
+    Medium: "#facc15", // yellow-400
+    High: "hsl(var(--accent))",
+    Critical: "hsl(var(--destructive))",
   };
 
-  const color = severityColors[severity] || 'hsl(var(--primary))';
+  const color = severityColors[severity] || "hsl(var(--primary))";
   const scale = isSelected ? 1.5 : 1;
   const zIndex = isSelected ? 1000 : 500;
 
@@ -53,19 +54,19 @@ const getReportIcon = (severity: Severity, isSelected: boolean) => {
         </svg>
       </div>
     `,
-    className: 'leaflet-div-icon',
+    className: "leaflet-div-icon",
     iconSize: [24, 24],
     iconAnchor: [12, 24],
     popupAnchor: [0, -24],
   });
 };
 
-const getSensorIcon = (status: WaterLevelSensor['status']) => {
-  const statusColors: Record<WaterLevelSensor['status'], string> = {
-    Normal: '#22c55e', // green-500
-    Elevated: '#f59e0b', // amber-500
-    High: 'hsl(var(--accent))',
-    Critical: 'hsl(var(--destructive))',
+const getSensorIcon = (status: WaterLevelSensor["status"]) => {
+  const statusColors: Record<WaterLevelSensor["status"], string> = {
+    Normal: "#22c55e", // green-500
+    Elevated: "#f59e0b", // amber-500
+    High: "hsl(var(--accent))",
+    Critical: "hsl(var(--destructive))",
   };
 
   const color = statusColors[status];
@@ -75,7 +76,7 @@ const getSensorIcon = (status: WaterLevelSensor['status']) => {
 
   return L.divIcon({
     html: `<div class="p-1 bg-white/80 rounded-full shadow-lg backdrop-blur-sm">${iconMarkup}</div>`,
-    className: 'leaflet-div-icon-sensor',
+    className: "leaflet-div-icon-sensor",
     iconSize: [28, 28],
     iconAnchor: [14, 14],
     popupAnchor: [0, -14],
@@ -84,10 +85,10 @@ const getSensorIcon = (status: WaterLevelSensor['status']) => {
 
 const getCircleOptions = (severity: Severity) => {
   const options: Record<Severity, { radius: number; color: string }> = {
-    Low: { radius: 100, color: 'hsl(var(--primary))' },
-    Medium: { radius: 200, color: '#facc15' },
-    High: { radius: 350, color: 'hsl(var(--accent))' },
-    Critical: { radius: 500, color: 'hsl(var(--destructive))' },
+    Low: { radius: 100, color: "hsl(var(--primary))" },
+    Medium: { radius: 200, color: "#facc15" },
+    High: { radius: 350, color: "hsl(var(--accent))" },
+    Critical: { radius: 500, color: "hsl(var(--destructive))" },
   };
   return {
     ...options[severity],
@@ -106,7 +107,7 @@ export default function MapView({
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup>(L.layerGroup());
   const routeControlRef = useRef<L.Routing.Control | null>(null);
-  const mapId = 'main-map-container';
+  const mapId = "main-map-container";
 
   // Initialize map
   useEffect(() => {
@@ -118,7 +119,7 @@ export default function MapView({
       scrollWheelZoom: true,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(mapRef.current);
@@ -128,12 +129,11 @@ export default function MapView({
     // Cleanup on unmount
     const mapInstance = mapRef.current;
     return () => {
-        if (mapInstance) {
-            // Check if map container still exists before trying to remove
-            if (document.getElementById(mapId)) {
-                mapInstance.remove();
-            }
-        }
+      // Check if map container still exists before trying to remove
+      if (document.getElementById(mapId) && mapInstance) {
+        mapInstance.remove();
+        mapRef.current = null;
+      }
     };
   }, []);
 
@@ -158,7 +158,7 @@ export default function MapView({
 
     // Add alert markers
     alerts.forEach((alert) => {
-        if (!alert.coordinates) return;
+      if (!alert.coordinates) return;
       const isSelected = selectedAlertId === alert.id;
       const icon = getReportIcon(alert.severity, isSelected);
       const circleOptions = getCircleOptions(alert.severity);
@@ -167,7 +167,7 @@ export default function MapView({
         icon,
         zIndexOffset: isSelected ? 1000 : 0,
       })
-        .on('click', () => onSelectAlert(alert.id))
+        .on("click", () => onSelectAlert(alert.id))
         .bindPopup(
           `<div class="font-bold">${alert.location}</div><div class="capitalize">Severity: ${alert.severity}</div>`
         );
@@ -187,13 +187,18 @@ export default function MapView({
     // Add sensor markers
     sensors.forEach((sensor) => {
       const icon = getSensorIcon(sensor.status);
-      const marker = L.marker([sensor.coordinates.lat, sensor.coordinates.lng], {
-        icon,
-        zIndexOffset: 400,
-      }).bindPopup(
+      const marker = L.marker(
+        [sensor.coordinates.lat, sensor.coordinates.lng],
+        {
+          icon,
+          zIndexOffset: 400,
+        }
+      ).bindPopup(
         `<div class="font-bold">${sensor.location}</div>
          <div>Status: <span class="font-semibold">${sensor.status}</span></div>
-         <div>Water Level: <span class="font-semibold">${sensor.waterLevel} ft</span></div>
+         <div>Water Level: <span class="font-semibold">${
+           sensor.waterLevel
+         } ft</span></div>
          <div class="text-xs text-muted-foreground pt-1">Last reading: ${new Date(
            sensor.lastReading
          ).toLocaleTimeString()}</div>`
@@ -225,7 +230,7 @@ export default function MapView({
         show: false, // Hide the default text-based itinerary
         addWaypoints: false,
         lineOptions: {
-          styles: [{ color: 'hsl(var(--primary))', opacity: 0.8, weight: 6 }],
+          styles: [{ color: "hsl(var(--primary))", opacity: 0.8, weight: 6 }],
         },
         createMarker: function () {
           return null;
@@ -235,6 +240,10 @@ export default function MapView({
   }, [route]);
 
   return (
-    <div id={mapId} className="w-full h-full bg-muted" style={{ zIndex: 0 }}></div>
+    <div
+      id={mapId}
+      className="w-full h-full bg-muted"
+      style={{ zIndex: 0 }}
+    ></div>
   );
 }
