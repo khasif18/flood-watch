@@ -1,9 +1,8 @@
 "use client";
 
 import 'leaflet/dist/leaflet.css';
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 
 // Fix for default marker icon issue with bundlers
@@ -23,61 +22,80 @@ interface ReportFormMapProps {
   isManualSelection: boolean;
 }
 
-function MapUpdater({ coords, onCoordsChange, isManualSelection }: ReportFormMapProps) {
-    const map = useMap();
-  
-    useEffect(() => {
-        map.flyTo([coords.lat, coords.lng], 15);
-    }, [coords, map]);
-    
-    useMapEvents({
-        click(e) {
-            if (isManualSelection) {
-                onCoordsChange(e.latlng);
-            }
-        },
-    });
-
-    return (
-         <Marker
-            position={[coords.lat, coords.lng]}
-            draggable={isManualSelection}
-            eventHandlers={{
-                dragend: (e) => {
-                    if (isManualSelection) {
-                        onCoordsChange(e.target.getLatLng());
-                    }
-                },
-            }}
-        >
-        </Marker>
-    )
-}
-
-
 export default function ReportFormMap({ coords, onCoordsChange, isManualSelection }: ReportFormMapProps) {
-  const [isClient, setIsClient] = useState(false);
+  const mapRef = useRef<L.Map | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
+  const mapId = "report-form-map-container";
 
   useEffect(() => {
-    setIsClient(true);
-  }, []);
+    // Initialize map
+    if (!mapRef.current) {
+        mapRef.current = L.map(mapId, {
+            center: [coords.lat, coords.lng],
+            zoom: 15,
+            scrollWheelZoom: true,
+        });
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        }).addTo(mapRef.current);
+    }
+    
+    // Cleanup on unmount
+    const mapInstance = mapRef.current;
+    return () => {
+        mapInstance.remove();
+        mapRef.current = null;
+    };
+  }, [mapId]);
+
+  // Update view, marker, and events when coords or selection mode change
+  useEffect(() => {
+    if (!mapRef.current) return;
+    
+    const map = mapRef.current;
+
+    // Update view
+    map.flyTo([coords.lat, coords.lng], 15);
+
+    // Update or create marker
+    if (!markerRef.current) {
+        markerRef.current = L.marker([coords.lat, coords.lng]).addTo(map);
+    } else {
+        markerRef.current.setLatLng([coords.lat, coords.lng]);
+    }
+    
+    // Set marker interactivity
+    markerRef.current.dragging?.setEnabled(isManualSelection);
+    
+    // Define event handlers
+    const handleClick = (e: L.LeafletMouseEvent) => {
+        if (isManualSelection) {
+            onCoordsChange(e.latlng);
+        }
+    };
+    const handleDragEnd = (e: L.DragEndEvent) => {
+        if (isManualSelection) {
+            onCoordsChange(e.target.getLatLng());
+        }
+    };
+    
+    // Add events
+    map.on('click', handleClick);
+    markerRef.current.on('dragend', handleDragEnd);
+
+    // Cleanup events on re-run
+    return () => {
+        map.off('click', handleClick);
+        if (markerRef.current) {
+            markerRef.current.off('dragend', handleDragEnd);
+        }
+    };
+
+  }, [coords, onCoordsChange, isManualSelection, mapRef]);
+
 
   return (
-    <div id="report-form-map-container" style={{ height: '100%', width: '100%' }}>
-        {isClient ? (
-             <MapContainer
-                center={[coords.lat, coords.lng]}
-                zoom={15}
-                style={{ height: '100%', width: '100%' }}
-                scrollWheelZoom={true}
-            >
-                <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-               <MapUpdater coords={coords} onCoordsChange={onCoordsChange} isManualSelection={isManualSelection} />
-            </MapContainer>
-        ) : <div className="h-full w-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>}
-    </div>
+    <div id={mapId} style={{ height: '100%', width: '100%' }}></div>
   );
 }

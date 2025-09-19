@@ -3,7 +3,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-routing-machine';
-import { useEffect, useRef, useMemo } from 'react';
+import { useEffect, useRef } from 'react';
 import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import { Waves } from 'lucide-react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -102,13 +102,17 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup>(L.layerGroup());
   const routeControlRef = useRef<L.Routing.Control | null>(null);
+  const mapId = "main-map-container";
 
 
   // Initialize map
   useEffect(() => {
-    if (mapRef.current) return; // Initialize map only once
+    if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+    }
 
-    mapRef.current = L.map('main-map-container', {
+    mapRef.current = L.map(mapId, {
       center: center,
       zoom: zoom,
       scrollWheelZoom: true,
@@ -121,11 +125,10 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
     markersRef.current.addTo(mapRef.current);
 
     // Cleanup on unmount
+    const mapInstance = mapRef.current;
     return () => {
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-      }
+      mapInstance.remove();
+      mapRef.current = null;
     };
   }, []);
 
@@ -140,9 +143,6 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
   // Update markers when alerts, sensors or selectedAlertId change
   useEffect(() => {
     if (!mapRef.current) return;
-
-    // Do not clear markers if a route is active, as it might remove route elements.
-    if (route) return;
 
     markersRef.current.clearLayers();
 
@@ -184,7 +184,7 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
        markersRef.current.addLayer(marker);
     });
 
-  }, [alerts, sensors, selectedAlertId, onSelectAlert, route]);
+  }, [alerts, sensors, selectedAlertId, onSelectAlert]);
 
   // Handle routing
   useEffect(() => {
@@ -217,5 +217,5 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
   }, [route]);
 
 
-  return <div id="main-map-container" className="w-full h-full bg-muted" style={{ zIndex: 0 }}></div>;
+  return <div id={mapId} className="w-full h-full bg-muted" style={{ zIndex: 0 }}></div>;
 }
