@@ -151,7 +151,7 @@ const verifyAndEnrichReportFlow = ai.defineFlow(
         severity: output.severity,
         verified: output.verified,
         verificationReason: output.reason,
-        photoUrl: photoUrl,
+        photoUrl: photoUrl || null, // Ensure we write null instead of undefined
         status: 'analyzed'
     });
 
