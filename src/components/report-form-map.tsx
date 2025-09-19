@@ -27,8 +27,8 @@ export default function ReportFormMap({ coords, onCoordsChange, isManualSelectio
   const markerRef = useRef<L.Marker | null>(null);
   const mapId = "report-form-map-container";
 
+  // Initialize map
   useEffect(() => {
-    // Initialize map
     if (!mapRef.current) {
         mapRef.current = L.map(mapId, {
             center: [coords.lat, coords.lng],
@@ -44,7 +44,10 @@ export default function ReportFormMap({ coords, onCoordsChange, isManualSelectio
     // Cleanup on unmount
     const mapInstance = mapRef.current;
     return () => {
-        mapInstance.remove();
+        // This check is to prevent errors during Next.js hot-reloading
+        if (mapInstance && (mapInstance as any)._container.id === mapId) {
+            mapInstance.remove();
+        }
         mapRef.current = null;
     };
   }, [mapId]);
@@ -55,18 +58,20 @@ export default function ReportFormMap({ coords, onCoordsChange, isManualSelectio
     
     const map = mapRef.current;
 
-    // Update view
     map.flyTo([coords.lat, coords.lng], 15);
 
-    // Update or create marker
     if (!markerRef.current) {
-        markerRef.current = L.marker([coords.lat, coords.lng]).addTo(map);
+        markerRef.current = L.marker([coords.lat, coords.lng], { draggable: true }).addTo(map);
     } else {
         markerRef.current.setLatLng([coords.lat, coords.lng]);
     }
     
-    // Set marker interactivity
-    markerRef.current.dragging?.setEnabled(isManualSelection);
+    // Set marker interactivity based on manual selection
+    if (isManualSelection) {
+      markerRef.current.dragging?.enable();
+    } else {
+      markerRef.current.dragging?.disable();
+    }
     
     // Define event handlers
     const handleClick = (e: L.LeafletMouseEvent) => {
@@ -80,7 +85,6 @@ export default function ReportFormMap({ coords, onCoordsChange, isManualSelectio
         }
     };
     
-    // Add events
     map.on('click', handleClick);
     markerRef.current.on('dragend', handleDragEnd);
 
