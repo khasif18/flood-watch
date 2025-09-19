@@ -12,7 +12,7 @@ export const floodAlerts: FloodAlert[] = [
     coordinates: { lat: 17.7229, lng: 83.3011 },
     verified: true,
     verificationReason: "Verified based on multiple corroborating social media posts and traffic camera data showing significant water levels.",
-    photoUrl: "https://images.unsplash.com/photo-1579202673409-20b7f6b9c969?q=80&w=600&h=400&fit=crop"
+    photoUrl: "https://picsum.photos/seed/1/600/400"
   },
   {
     id: 'fa-002',
@@ -33,7 +33,7 @@ export const floodAlerts: FloodAlert[] = [
     coordinates: { lat: 17.783, lng: 83.383 },
     verified: true,
     verificationReason: "Verified by multiple live video streams and reports from our water level sensor in the area indicating a critical surge.",
-    photoUrl: "https://images.unsplash.com/photo-1603937305361-073c661346e0?q=80&w=600&h=400&fit=crop"
+    photoUrl: "https://picsum.photos/seed/2/600/400"
   },
   {
     id: 'fa-004',
@@ -54,6 +54,6 @@ export const floodAlerts: FloodAlert[] = [
     coordinates: { lat: 17.732, lng: 83.318 },
     verified: true,
     verificationReason: "Verified by a report from a university official. Photo shows water up to ankle height.",
-    photoUrl: "https://images.unsplash.com/photo-1568602471322-7826d3a39c59?q=80&w=600&h=400&fit=crop"
+    photoUrl: "https://picsum.photos/seed/3/600/400"
   }
 ];
