@@ -106,70 +106,70 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
     setIsClient(true);
   }, []);
 
-  if (!isClient) {
-    return <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>;
-  }
-
   return (
     <div className="w-full h-full bg-muted" style={{ zIndex: 0 }}>
-      <MapContainer
-        center={center}
-        zoom={zoom}
-        style={{ height: '100%', width: '100%' }}
-        scrollWheelZoom={true}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapUpdater center={center} zoom={zoom} />
-        {alerts.map(alert => {
-          const isSelected = selectedAlertId === alert.id;
-          const icon = getReportIcon(alert.severity, isSelected);
-          const circleOptions = getCircleOptions(alert.severity);
+      {isClient ? (
+        <MapContainer
+          key={`${center[0]}-${center[1]}`}
+          center={center}
+          zoom={zoom}
+          style={{ height: '100%', width: '100%' }}
+          scrollWheelZoom={true}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <MapUpdater center={center} zoom={zoom} />
+          {alerts.map(alert => {
+            const isSelected = selectedAlertId === alert.id;
+            const icon = getReportIcon(alert.severity, isSelected);
+            const circleOptions = getCircleOptions(alert.severity);
 
-          return (
-            <Marker
-              key={alert.id}
-              position={[alert.coordinates.lat, alert.coordinates.lng]}
-              icon={icon}
-              eventHandlers={{
-                click: () => onSelectAlert(alert.id),
-              }}
-              zIndexOffset={isSelected ? 1000 : 0}
-            >
-              <Popup>
-                <div className="font-bold">{alert.location}</div>
-                <div className="capitalize">Severity: {alert.severity}</div>
-              </Popup>
-              <Circle 
-                center={[alert.coordinates.lat, alert.coordinates.lng]} 
-                radius={circleOptions.radius}
-                pathOptions={circleOptions}
-              />
-            </Marker>
-          )
-        })}
-
-        {sensors.map(sensor => {
-            const icon = getSensorIcon(sensor.status);
             return (
-                <Marker
-                    key={sensor.id}
-                    position={[sensor.coordinates.lat, sensor.coordinates.lng]}
-                    icon={icon}
-                    zIndexOffset={400}
-                >
-                    <Popup>
-                        <div className="font-bold">{sensor.location}</div>
-                        <div>Status: <span className="font-semibold">{sensor.status}</span></div>
-                        <div>Water Level: <span className="font-semibold">{sensor.waterLevel} ft</span></div>
-                        <div className="text-xs text-muted-foreground pt-1">Last reading: {new Date(sensor.lastReading).toLocaleTimeString()}</div>
-                    </Popup>
-                </Marker>
+              <Marker
+                key={alert.id}
+                position={[alert.coordinates.lat, alert.coordinates.lng]}
+                icon={icon}
+                eventHandlers={{
+                  click: () => onSelectAlert(alert.id),
+                }}
+                zIndexOffset={isSelected ? 1000 : 0}
+              >
+                <Popup>
+                  <div className="font-bold">{alert.location}</div>
+                  <div className="capitalize">Severity: {alert.severity}</div>
+                </Popup>
+                <Circle 
+                  center={[alert.coordinates.lat, alert.coordinates.lng]} 
+                  radius={circleOptions.radius}
+                  pathOptions={circleOptions}
+                />
+              </Marker>
             )
-        })}
-      </MapContainer>
+          })}
+
+          {sensors.map(sensor => {
+              const icon = getSensorIcon(sensor.status);
+              return (
+                  <Marker
+                      key={sensor.id}
+                      position={[sensor.coordinates.lat, sensor.coordinates.lng]}
+                      icon={icon}
+                      zIndexOffset={400}
+                  >
+                      <Popup>
+                          <div className="font-bold">{sensor.location}</div>
+                          <div>Status: <span className="font-semibold">{sensor.status}</span></div>
+                          <div>Water Level: <span className="font-semibold">{sensor.waterLevel} ft</span></div>
+                          <div className="text-xs text-muted-foreground pt-1">Last reading: {new Date(sensor.lastReading).toLocaleTimeString()}</div>
+                      </Popup>
+                  </Marker>
+              )
+          })}
+        </MapContainer>
+      ) : <div className="w-full h-full bg-muted flex items-center justify-center"><p>Loading map...</p></div>
+      }
     </div>
   );
 }
