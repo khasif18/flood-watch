@@ -30,6 +30,7 @@ const MapView = dynamic(() => import('@/components/map-view'), {
 export default function DashboardClient({ alerts, sensors, weather }: DashboardClientProps) {
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
+  const [route, setRoute] = useState<{ start: [number, number], end: [number, number] } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const filteredAlerts = useMemo(() => {
@@ -46,10 +47,23 @@ export default function DashboardClient({ alerts, sensors, weather }: DashboardC
 
   const handleSelectAlert = (id: string | null) => {
     setSelectedAlertId(id);
+    setRoute(null); // Clear route when selecting a new alert
     if (id && audioRef.current) {
         audioRef.current.play().catch(error => console.error("Audio play failed:", error));
     }
   };
+
+  const handleGetDirections = () => {
+    if (selectedAlert) {
+      // For demonstration, we'll use a fixed starting point for the rescue team.
+      // In a real app, this could be dynamic.
+      const rescueTeamStart: [number, number] = [17.7285, 83.3156]; // Example: GVMC Main Office
+      setRoute({
+        start: rescueTeamStart,
+        end: [selectedAlert.coordinates.lat, selectedAlert.coordinates.lng],
+      });
+    }
+  }
   
   const center = useMemo(() => {
     const alert = alerts.find(a => a.id === selectedAlertId);
@@ -64,7 +78,11 @@ export default function DashboardClient({ alerts, sensors, weather }: DashboardC
          <aside className="w-full h-full flex-shrink-0 bg-card border-r flex flex-col">
           <div className="flex-grow overflow-y-auto">
             {selectedAlert ? (
-              <ReportDetail alert={selectedAlert} onBack={() => handleSelectAlert(null)} />
+              <ReportDetail 
+                alert={selectedAlert} 
+                onBack={() => handleSelectAlert(null)}
+                onGetDirections={handleGetDirections}
+              />
             ) : (
               <ReportList
                 alerts={filteredAlerts}
@@ -88,6 +106,7 @@ export default function DashboardClient({ alerts, sensors, weather }: DashboardC
                     onSelectAlert={handleSelectAlert}
                     center={center}
                     zoom={defaultZoom}
+                    route={route}
                     />
                 </main>
             </ResizablePanel>

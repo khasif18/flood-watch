@@ -2,6 +2,7 @@
 
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet-routing-machine';
 import { useEffect, useRef, useMemo } from 'react';
 import type { FloodAlert, Severity, WaterLevelSensor } from '@/lib/types';
 import { Waves } from 'lucide-react';
@@ -24,6 +25,7 @@ interface MapViewProps {
   onSelectAlert: (id: string | null) => void;
   center: [number, number];
   zoom: number;
+  route: { start: [number, number], end: [number, number] } | null;
 }
 
 const getReportIcon = (severity: Severity, isSelected: boolean) => {
@@ -96,9 +98,11 @@ const getCircleOptions = (severity: Severity) => {
     }
 }
 
-export default function MapView({ alerts, sensors, selectedAlertId, onSelectAlert, center, zoom }: MapViewProps) {
+export default function MapView({ alerts, sensors, selectedAlertId, onSelectAlert, center, zoom, route }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup>(L.layerGroup());
+  const routeControlRef = useRef<L.Routing.Control | null>(null);
+
 
   // Initialize map
   useEffect(() => {
@@ -136,6 +140,9 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
   // Update markers when alerts, sensors or selectedAlertId change
   useEffect(() => {
     if (!mapRef.current) return;
+
+    // Do not clear markers if a route is active, as it might remove route elements.
+    if (route) return;
 
     markersRef.current.clearLayers();
 
@@ -177,7 +184,37 @@ export default function MapView({ alerts, sensors, selectedAlertId, onSelectAler
        markersRef.current.addLayer(marker);
     });
 
-  }, [alerts, sensors, selectedAlertId, onSelectAlert]);
+  }, [alerts, sensors, selectedAlertId, onSelectAlert, route]);
+
+  // Handle routing
+  useEffect(() => {
+    if (!mapRef.current) return;
+
+    // Remove existing route before adding a new one
+    if (routeControlRef.current) {
+      mapRef.current.removeControl(routeControlRef.current);
+      routeControlRef.current = null;
+    }
+    
+    if (route) {
+        // When showing a route, hide the individual markers to avoid clutter
+        markersRef.current.clearLayers();
+
+        routeControlRef.current = L.Routing.control({
+            waypoints: [
+                L.latLng(route.start[0], route.start[1]),
+                L.latLng(route.end[0], route.end[1])
+            ],
+            routeWhileDragging: false,
+            show: false, // Hide the default text-based itinerary
+            addWaypoints: false,
+            lineOptions: {
+              styles: [{color: 'hsl(var(--primary))', opacity: 0.8, weight: 6}]
+            },
+            createMarker: function() { return null; } // Don't create start/end markers
+        }).addTo(mapRef.current);
+    }
+  }, [route]);
 
 
   return <div id="main-map-container" className="w-full h-full bg-muted" style={{ zIndex: 0 }}></div>;

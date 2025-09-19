@@ -8,7 +8,7 @@ import type { FloodAlert, Severity } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Clock, Zap, Bot, CheckCircle, XCircle, AlertTriangle, Camera, Volume2, Loader } from 'lucide-react';
+import { ArrowLeft, Clock, Zap, Bot, CheckCircle, XCircle, AlertTriangle, Camera, Volume2, Loader, Map } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { Separator } from './ui/separator';
 import { cn } from '@/lib/utils';
@@ -19,6 +19,7 @@ import Image from 'next/image';
 interface ReportDetailProps {
   alert: FloodAlert;
   onBack: () => void;
+  onGetDirections: () => void;
 }
 
 const severityClasses: Record<Severity, string> = {
@@ -57,7 +58,7 @@ function SubmitButton() {
   );
 }
 
-export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
+export default function ReportDetail({ alert, onBack, onGetDirections }: ReportDetailProps) {
   const initialState = { message: null, summary: null };
   const [state, dispatch] = useActionState(getSummary, initialState);
   
@@ -115,19 +116,24 @@ export default function ReportDetail({ alert, onBack }: ReportDetailProps) {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-             <Button
-                onClick={handlePlayBriefing}
-                disabled={audioState.isLoading}
-                className="w-full"
-                variant="outline"
-              >
-                {audioState.isLoading ? (
-                  <Loader className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Volume2 className="mr-2 h-4 w-4" />
-                )}
-                {audioState.isLoading ? 'Generating Briefing...' : 'Play Audio Briefing'}
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+                <Button
+                    onClick={handlePlayBriefing}
+                    disabled={audioState.isLoading}
+                    variant="outline"
+                >
+                    {audioState.isLoading ? (
+                    <Loader className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                    <Volume2 className="mr-2 h-4 w-4" />
+                    )}
+                    Briefing
+                </Button>
+                 <Button onClick={onGetDirections}>
+                    <Map className="mr-2 h-4 w-4" />
+                    Get Directions
+                </Button>
+            </div>
             {audioState.error && (
               <p className="mt-2 text-sm text-destructive text-center">{audioState.error}</p>
             )}
