@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import type { FloodAlert, Severity, WaterLevelSensor, WeatherData } from '@/lib/types';
 import ReportList from '@/components/report-list';
 import ReportDetail from '@/components/report-detail';
@@ -8,7 +8,10 @@ import SensorList from '@/components/sensor-list';
 import WeatherForecast from '@/components/weather-forecast';
 import dynamic from 'next/dynamic';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './ui/resizable';
-import { Skeleton } from './ui/skeleton';
+import { collection, query, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface DashboardClientProps {
   initialAlerts: FloodAlert[];
@@ -29,22 +32,46 @@ const MapView = dynamic(() => import('@/components/map-view'), {
 
 
 export default function DashboardClient({ initialAlerts, sensors, weather }: DashboardClientProps) {
-  const [alerts, setAlerts] = useState<FloodAlert[]>([]);
+  const [alerts, setAlerts] = useState<FloodAlert[]>(initialAlerts);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
   const [route, setRoute] = useState<{ start: [number, number], end: [number, number] } | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
-    // Simulate fetching data
-    setTimeout(() => {
-      setAlerts(initialAlerts);
-      setIsLoading(false);
-      if (initialAlerts.length > 0) {
-        setSelectedAlertId(initialAlerts[0].id);
-      }
-    }, 500); // 0.5 second delay to show the skeleton
-  }, [initialAlerts]);
+    setIsLoading(true);
+    const q = query(collection(db, 'flood-alerts'), orderBy('time', 'desc'));
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const liveAlerts: FloodAlert[] = [];
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            // Convert Firestore Timestamp to ISO string
+            const time = (data.time as Timestamp)?.toDate().toISOString() || new Date().toISOString();
+            liveAlerts.push({ id: doc.id, ...data, time } as FloodAlert);
+        });
+        
+        setAlerts(liveAlerts);
+        setIsLoading(false);
+
+        // Auto-select the first alert if none is selected
+        if (!selectedAlertId && liveAlerts.length > 0) {
+            setSelectedAlertId(liveAlerts[0].id);
+        }
+
+    }, (error) => {
+        console.error("Error fetching real-time alerts: ", error);
+        toast({
+            variant: 'destructive',
+            title: 'Real-time Connection Failed',
+            description: 'Could not connect to the database. Please check your connection and try again.'
+        });
+        setIsLoading(false);
+    });
+
+    return () => unsubscribe(); // Cleanup subscription on unmount
+  }, [selectedAlertId, toast]);
 
 
   const filteredAlerts = useMemo(() => {
