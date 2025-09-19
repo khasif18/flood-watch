@@ -17,7 +17,8 @@ interface MapViewProps {
   zoom: number;
 }
 
-// A component to handle updating the map view imperatively
+// A component to handle updating the map view imperatively.
+// This is kept in case we need smooth transitions in the future, but for now the key prop on MapContainer handles updates.
 function MapUpdater({ center, zoom }: { center: [number, number], zoom: number }) {
   const map = useMap();
   useEffect(() => {
