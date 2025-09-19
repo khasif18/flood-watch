@@ -29,11 +29,22 @@ const MapView = dynamic(() => import('@/components/map-view'), {
 
 
 export default function DashboardClient({ initialAlerts, sensors, weather }: DashboardClientProps) {
-  const [alerts] = useState<FloodAlert[]>(initialAlerts);
-  const [isLoading] = useState(false); // No longer loading from Firestore
+  const [alerts, setAlerts] = useState<FloodAlert[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>({ severity: 'All', search: '' });
   const [route, setRoute] = useState<{ start: [number, number], end: [number, number] } | null>(null);
+
+  useEffect(() => {
+    // Simulate fetching data
+    setTimeout(() => {
+      setAlerts(initialAlerts);
+      setIsLoading(false);
+      if (initialAlerts.length > 0) {
+        setSelectedAlertId(initialAlerts[0].id);
+      }
+    }, 500); // 0.5 second delay to show the skeleton
+  }, [initialAlerts]);
 
 
   const filteredAlerts = useMemo(() => {
@@ -77,7 +88,7 @@ export default function DashboardClient({ initialAlerts, sensors, weather }: Das
       <ResizablePanel defaultSize={30} minSize={25} maxSize={40}>
          <aside className="w-full h-full flex-shrink-0 bg-card border-r flex flex-col">
           <div className="flex-grow overflow-y-auto">
-            {selectedAlert ? (
+            {selectedAlert && !isLoading ? (
               <ReportDetail 
                 alert={selectedAlert} 
                 onBack={() => handleSelectAlert(null)}
