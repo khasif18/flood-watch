@@ -8,6 +8,9 @@ import { revalidatePath } from 'next/cache';
 import type { FloodAlert } from '@/lib/types';
 import haversine from 'haversine-distance';
 import { floodAlerts as mockAlerts } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { addDoc, collection, serverTimestamp, getDocs, query, where } from 'firebase/firestore';
+
 
 const summarySchema = z.object({
   report: z.string().min(1, { message: 'Report cannot be empty.' }),
@@ -83,31 +86,32 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
 
 
     try {
-        // Fire-and-forget the AI processing. No "await" here.
+        const reportData = {
+            name,
+            location,
+            status: 'pending', // Mark status as pending AI analysis
+            report: notes,
+            time: serverTimestamp(),
+            coordinates: {
+                lat: lat || 17.6868, // Default to vizag if not provided
+                lng: lng || 83.2185,
+            },
+            severity: 'Low', // Default severity
+            verified: false,
+        };
+
+        const docRef = await addDoc(collection(db, 'flood-alerts'), reportData);
+        console.log("Report submitted with ID: ", docRef.id);
+
+        // Fire-and-forget the AI processing.
         verifyAndEnrichReport({
+            docId: docRef.id,
             description: notes || 'No details provided.',
             photoDataUri: photo,
             lat: lat || 17.6868,
             lng: lng || 83.2185
         });
 
-        // NOTE: In a real app, you would save the initial report to the DB here immediately.
-        /*
-        await addDoc(collection(db, 'flood-alerts'), {
-            name,
-            location,
-            status: 'pending', // Mark status as pending AI analysis
-            report: notes,
-            photoUrl: "placeholder_before_upload",
-            time: serverTimestamp(),
-            coordinates: {
-                lat: lat || 17.6868, // Default to vizag if not provided
-                lng: lng || 83.2185,
-            }
-        });
-        */
-
-        console.log("Mock report submission successful. AI processing in background.");
         revalidatePath('/dashboard');
 
         return {
@@ -128,20 +132,24 @@ export async function submitReport(prevState: any, formData: FormData): Promise<
 
 
 export async function findNearbyAlerts(lat: number, lng: number, radiusInMeters: number): Promise<FloodAlert[]> {
-    // Using mock data as a fallback
-    const nearbyAlerts: FloodAlert[] = [];
-
-    mockAlerts.forEach(alert => {
-        const distance = haversine({ latitude: lat, longitude: lng }, { latitude: alert.coordinates.lat, longitude: alert.coordinates.lng });
-        if (distance <= radiusInMeters) {
-            nearbyAlerts.push({
-                ...alert,
-                time: new Date(alert.time).toISOString(),
-            });
+    const alerts: FloodAlert[] = [];
+    const alertsSnapshot = await getDocs(collection(db, 'flood-alerts'));
+    
+    alertsSnapshot.forEach(doc => {
+        const alert = doc.data() as Omit<FloodAlert, 'id' | 'time'> & { time: any };
+        if (alert.coordinates) {
+             const distance = haversine({ latitude: lat, longitude: lng }, { latitude: alert.coordinates.lat, longitude: alert.coordinates.lng });
+            if (distance <= radiusInMeters) {
+                alerts.push({
+                    id: doc.id,
+                    ...alert,
+                    time: alert.time.toDate().toISOString(),
+                });
+            }
         }
     });
 
-    return nearbyAlerts;
+    return alerts;
 }
 
 const audioSummarySchema = z.object({

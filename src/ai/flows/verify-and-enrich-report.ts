@@ -11,11 +11,13 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { findNearbyAlerts } from '@/app/actions';
 import { getStorage, ref, uploadString, getDownloadURL } from "firebase/storage";
-import { app } from '@/lib/firebase';
+import { app, db } from '@/lib/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 
 const storage = getStorage(app);
 
 const VerifyAndEnrichReportInputSchema = z.object({
+  docId: z.string().describe('The ID of the Firestore document for the report.'),
   description: z.string().describe('The user-submitted text description of the flood.'),
   photoDataUri: z.string().optional().describe("A photo of the flood, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
   lat: z.number().describe('The latitude of the report.'),
@@ -144,6 +146,16 @@ const verifyAndEnrichReportFlow = ai.defineFlow(
       throw new Error("The AI failed to provide an analysis.");
     }
     
+    // 4. Update the Firestore document with the AI analysis
+    const docRef = doc(db, 'flood-alerts', input.docId);
+    await updateDoc(docRef, {
+        severity: output.severity,
+        verified: output.verified,
+        verificationReason: output.reason,
+        photoUrl: photoUrl,
+        status: 'analyzed'
+    });
+
     return {
       ...output,
       photoUrl,

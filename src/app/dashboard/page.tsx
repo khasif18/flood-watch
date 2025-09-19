@@ -3,22 +3,8 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Waves, LogOut } from 'lucide-react';
 import type { FloodAlert, WaterLevelSensor, WeatherData } from '@/lib/types';
-import { floodAlerts as mockAlerts } from '@/lib/data';
 import { format, addDays } from 'date-fns';
 
-
-async function getFloodAlerts(): Promise<FloodAlert[]> {
-  // Using mock data as a fallback
-  const alerts: FloodAlert[] = mockAlerts.map(alert => ({
-    ...alert,
-    id: alert.id,
-    time: new Date(alert.time).toISOString(), // Ensure time is in correct format
-    verified: alert.verified === undefined ? Math.random() > 0.5 : alert.verified,
-    verificationReason: alert.verificationReason || "AI analysis based on report details.",
-    photoUrl: alert.photoUrl || null,
-  }));
-  return alerts.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
-}
 
 async function getSensorReadings(): Promise<WaterLevelSensor[]> {
     // This is a placeholder for fetching real sensor data.
@@ -82,7 +68,7 @@ async function getWeatherForecast(): Promise<WeatherData> {
 
 
 export default async function DashboardPage() {
-  const alerts = await getFloodAlerts();
+  // Initial alerts are now fetched on the client side for real-time updates
   const sensors = await getSensorReadings();
   const weather = await getWeatherForecast();
 
@@ -106,7 +92,7 @@ export default async function DashboardPage() {
         </div>
       </header>
       <div className="flex-grow overflow-hidden">
-        <Dashboard alerts={alerts} sensors={sensors} weather={weather} />
+        <Dashboard sensors={sensors} weather={weather} />
       </div>
     </div>
   );
